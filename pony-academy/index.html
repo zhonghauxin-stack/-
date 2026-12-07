@@ -411,7 +411,7 @@ const CHAPTERS = [
     boss: '小数点幽灵', bossQ: 'boss',
     clearLine: '你打败了小数点幽灵 —— 那个总把点搬来搬去的家伙。' },
   { id: 'shape', name: '棱角工坊', unit: '二 认识三角形和四边形',
-    from: 4, count: 5, ready: false, tint: '#9ff0d8', icon: 'tri',
+    from: 4, count: 5, ready: true, tint: '#9ff0d8', icon: 'tri',
     tags: ['图形分类', '三角形分类', '内角和', '边的关系', '四边形分类'],
     boss: '碎形匠', bossQ: 'shapeBoss',
     clearLine: '散架的棱角工坊，被你一块块拼了回去。' },
@@ -504,6 +504,7 @@ function setScene(s) {
   $('pad').classList.toggle('hidden', !playing);
   if (!playing) {
     IN.ax = 0; knob.classList.remove('on'); S.cam = 0;
+    W.puzzle = null;
     closeCard();
   }
   syncQuizBtn();
@@ -533,6 +534,8 @@ const W = {
   enemies: [], bolts: [], parts: [], floats: [],
   width: 2400, boss: null, isBoss: false, items: [], bricks: [],
   mobTalk: null, mobAsked: false, mobLamp: null,   // 怪物提问的一次性剧情 / 答对点亮的灯
+  puzzle: null,                                   // 世界内点选解谜（不弹卡片、不暂停思考时间）
+  marks: [],                                      // 答对后留在世界里的几何结构
   spawn: { x: 120, y: 414 }
 };
 
@@ -626,6 +629,74 @@ const LEVELS = [
       tip: 'point 后面是一位一位单独念的，不是连着读。'
     }],
     enemies: [[600, 'ghost'], [1050, 'slime'], [1750, 'ghost'], [2200, 'slime']],
+    caseAt: 330
+  },
+
+  /* ---------- 棱角工坊（CHAPTERS.shape, from=4, count=5） ----------
+     战斗降为骚扰级（每关 1~2 只）；主菜是形状解谜。
+     visual 决定答对后世界长出什么；bridge 关答对才会真的补上可站立平台。 */
+  {
+    name: '第 1 关 · 分拣台', sub: '图形分类', w: 2500,
+    plats: [
+      { x: 0, y: 470, w: 2500, h: 90 },
+      { x: 700, y: 356, w: 190, h: 22 },
+      { x: 1600, y: 348, w: 180, h: 22 }
+    ],
+    gates: [{ x: 1200, type: 'shape', visual: 'belt', visualLine: '传送带转起来了' }],
+    enemies: [[560, 'slime'], [1820, 'slime']],
+    caseAt: 420
+  },
+  {
+    name: '第 2 关 · 三角哨塔', sub: '三角形分类', w: 2600,
+    plats: [
+      { x: 0, y: 470, w: 2600, h: 90 },
+      { x: 640, y: 358, w: 170, h: 22 },
+      { x: 1500, y: 342, w: 200, h: 22 },
+      { x: 2200, y: 370, w: 160, h: 22 }
+    ],
+    gates: [
+      { x: 1080, type: 'tri', visual: 'tower', visualLine: '三角哨塔立起来了' },
+      { x: 1980, type: 'tri', visual: 'tower', visualLine: '第二座哨塔也立起来了' }
+    ],
+    enemies: [[820, 'ghost'], [1720, 'slime']],
+    caseAt: 300
+  },
+  {
+    name: '第 3 关 · 折角天窗', sub: '三角形内角和', w: 2500,
+    plats: [
+      { x: 0, y: 470, w: 2500, h: 90 },
+      { x: 800, y: 350, w: 180, h: 22 },
+      { x: 1700, y: 360, w: 170, h: 22 }
+    ],
+    gates: [{ x: 1300, type: 'angle', visual: 'skylight', visualLine: '天窗撑开了' }],
+    enemies: [[600, 'slime'], [2050, 'ghost']],
+    caseAt: 420
+  },
+  {
+    name: '第 4 关 · 断桥铺边', sub: '三角形边的关系', w: 2700,
+    plats: [
+      { x: 0, y: 470, w: 1200, h: 90 },
+      { x: 1520, y: 470, w: 1180, h: 90 },
+      { x: 700, y: 356, w: 170, h: 22 },
+      { x: 1980, y: 348, w: 180, h: 22 }
+    ],
+    gates: [{ x: 1080, type: 'bridge', visual: 'bridge', visualLine: '桥合拢了', bridgeX: 1180, bridgeW: 360 }],
+    enemies: [[520, 'slime'], [1900, 'slime']],
+    caseAt: 300
+  },
+  {
+    name: '第 5 关 · 变形大厅', sub: '四边形分类', w: 2600,
+    plats: [
+      { x: 0, y: 470, w: 2600, h: 90 },
+      { x: 660, y: 352, w: 180, h: 22 },
+      { x: 1450, y: 348, w: 190, h: 22 },
+      { x: 2150, y: 366, w: 170, h: 22 }
+    ],
+    gates: [
+      { x: 1100, type: 'quad', visual: 'frame', visualLine: '门框正过来了' },
+      { x: 1900, type: 'quad', visual: 'frame', visualLine: '大厅门打开了' }
+    ],
+    enemies: [[820, 'ghost'], [1700, 'slime']],
     caseAt: 330
   }
 ];
@@ -724,6 +795,59 @@ const QBANK = {
     { kp:'小数的意义', q: '幽灵藏起了小数点，快找回来', digits: '068', target: '0.68', label: '零点六八', showGoal: true },
     { kp:'小数的意义', q: '再试一次，把点放好', digits: '36', target: '3.6', label: '三点六', showGoal: true },
     { kp:'小数的意义', q: '把点放回正确的位置', digits: '125', target: '12.5', label: '十二点五', showGoal: true }
+  ],
+
+  /* ---------------- 棱角工坊（北师大四下 二 认识三角形和四边形） ----------------
+     题型仍是离散选择（L0），但题目优先考结构判断、错因诊断、预测变化，不复刻课本习题。
+     桶名就是关卡门类型：shape/tri/angle/bridge/quad，抽题天然对齐本关课题。
+     shapeBoss 供碎形匠 4 层破甲剧情使用。 */
+  shape: [
+    { kp:'图形分类', mode:'推理', q:'工坊要按「有没有棱角」分拣，哪一堆该单独放？', options:['圆片和球','三角形和正方形','长方体和正方体'], correct:0, tip:'先在脑子里摸一摸边缘，看有没有尖尖的角。' },
+    { kp:'图形分类', mode:'推理', q:'一块料有 4 条边、4 个角，另一块有 3 条边，分拣机该按什么分开？', options:['颜色','边的条数','大小'], correct:1, tip:'数一数围成它的边有几条。' },
+    { kp:'图形分类', q:'下面哪个是立体图形？', options:['正方形','正方体','三角形'], correct:1, tip:'想想哪个能拿在手里、有厚度。' },
+    { kp:'图形分类', mode:'推理', q:'把图形分成「三角形」和「四边形」两类，分类时要看什么？', options:['有几个直角','有几条边','有没有对称轴'], correct:1, tip:'两类的名字里已经藏了标准。' },
+    { kp:'图形分类', mode:'推理', q:'一个图形有 4 条边、4 个直角，它至少属于哪一类？', options:['三角形','四边形','圆'], correct:1, tip:'先按边的条数归类。' },
+    { kp:'图形分类', mode:'推理', q:'圆被排除在「多边形」之外，最可能的原因是？', options:['它太大','它没有角','它没有直直的边'], correct:2, tip:'多边形这个名字说的是「很多条边」。' }
+  ],
+  tri: [
+    { kp:'三角形分类', mode:'推理', q:'一个三角形最大的角是 120°，它属于哪一类？', options:['锐角三角形','直角三角形','钝角三角形'], correct:2, tip:'看最大的那个角比直角大还是小。' },
+    { kp:'三角形分类', q:'三个角都是 60° 的三角形，按边看是？', options:['等边三角形','等腰三角形但不等边','无法确定'], correct:0, tip:'三个角一样，想想三条边会怎样。' },
+    { kp:'三角形分类', mode:'推理', q:'三角形里最多能有几个直角？', options:['1 个','2 个','3 个'], correct:0, tip:'三个角加起来是固定的，试放两个直角看看。' },
+    { kp:'三角形分类', mode:'推理', q:'等腰三角形一定也是锐角三角形吗？', options:['一定','不一定','一定不是'], correct:1, tip:'画一个顶角很「胖」的等腰三角形试试。' },
+    { kp:'三角形分类', q:'按角分类时，三角形被分成哪三类？', options:['锐角 / 直角 / 钝角','等边 / 等腰 / 不等边','大 / 中 / 小'], correct:0, tip:'分类标准就写在名字里：看角。' },
+    { kp:'三角形分类', mode:'推理', q:'一个三角形有两个角都是 45°，它一定是？', options:['锐角三角形','直角等腰三角形','钝角三角形'], correct:1, tip:'先算出第三个角，再看两条边。' }
+  ],
+  angle: [
+    { kp:'三角形内角和', mode:'推理', q:'天窗两块碎片是 60° 和 70°，还差哪块角才能合上？', options:['40°','50°','60°'], correct:1, tip:'三个角加起来是 180°，先算两块一共多少。' },
+    { kp:'三角形内角和', mode:'推理', q:'两块碎片是 90° 和 30°，第三块角该选？', options:['60°','70°','80°'], correct:0, tip:'三个角加起来是固定的，减去已有的两块。' },
+    { kp:'三角形内角和', mode:'推理', q:'碎片写着 100° 和 90°，还能拼成三角形吗？', options:['能，还差一小块','不能，两块已经超了','能，正好'], correct:1, tip:'先加一下这两块，和 180° 比一比。' },
+    { kp:'三角形内角和', mode:'推理', q:'把大三角形切成两个小三角形，小三角形的三个角加起来？', options:['比 180° 小','还是 180°','比 180° 大'], correct:1, tip:'形状变小了，角的总量会跟着变吗？' },
+    { kp:'三角形内角和', mode:'推理', q:'两块碎片都是 70°，第三块该选？', options:['30°','40°','50°'], correct:1, tip:'两块一共多少，还剩多少。' },
+    { kp:'三角形内角和', mode:'推理', q:'三块碎片 50°、60°、80°，天窗撑得开吗？', options:['能，正好','不能，还差 10°','不能，多出 10°'], correct:2, tip:'三块加起来，和 180° 比一比。' }
+  ],
+  bridge: [
+    { kp:'三角形边的关系', mode:'推理', q:'三条边条要围成三角支架，哪一组能合拢？', options:['2、3、6','3、4、5','1、2、3'], correct:1, tip:'把较短的两条加起来，和最长那条比。' },
+    { kp:'三角形边的关系', mode:'推理', q:'两根短边是 4 和 5，第三边最长不能超过？', options:['8','9','10'], correct:0, tip:'短边相加之后，第三边要比这个和小。' },
+    { kp:'三角形边的关系', mode:'推理', q:'3、3、6 这三根边条为什么搭不起支架？', options:['太长了','两根短边加起来正好等于长边','角不够'], correct:1, tip:'把 3 和 3 加起来，和 6 比一比。' },
+    { kp:'三角形边的关系', mode:'推理', q:'两根边条是 5 和 7，第三根可能是？', options:['1','12','6'], correct:2, tip:'第三根要比两根之差大、比两根之和小。' },
+    { kp:'三角形边的关系', q:'判断三条边能不能围成三角形，最省事的办法是？', options:['三条都加起来','只看较短两条之和与最长边','量一量角度'], correct:1, tip:'最短的两条最吃力，先看它们够不够。' },
+    { kp:'三角形边的关系', mode:'推理', q:'把 2、3、4 里最长的那根再加长 3，会怎样？', options:['还能围成','围不成了','变成直角'], correct:1, tip:'最长边变成 7，看看 2+3 够不够。' }
+  ],
+  quad: [
+    { kp:'四边形分类', mode:'推理', q:'正方形一定也是长方形吗？', options:['一定','不一定','一定不是'], correct:0, tip:'先看长方形要求什么，正方形是不是都满足。' },
+    { kp:'四边形分类', mode:'推理', q:'下面哪种图形一定有两组对边平行？', options:['梯形','平行四边形','任意四边形'], correct:1, tip:'「只有一组」和「两组」分别是哪一类，别弄反。' },
+    { kp:'四边形分类', mode:'推理', q:'长方形拉斜一点、边长不变，会变成？', options:['正方形','平行四边形','梯形'], correct:1, tip:'角变了，但两组对边还是平行。' },
+    { kp:'四边形分类', q:'只有一组对边平行的四边形叫？', options:['平行四边形','梯形','菱形'], correct:1, tip:'「只有一组」是关键。' },
+    { kp:'四边形分类', mode:'推理', q:'门框要怎么撑才不容易被推歪？', options:['加一条斜杆变成三角形','再套一个四边形','换成圆形'], correct:0, tip:'想想哪种形状拉一下角就歪了。' },
+    { kp:'四边形分类', mode:'推理', q:'正方形、长方形、平行四边形的关系，哪种说法对？', options:['互不相关','正方形属于长方形，长方形属于平行四边形','平行四边形属于正方形'], correct:1, tip:'从要求最多的那种往下想。' }
+  ],
+  shapeBoss: [
+    { kp:'三角形内角和', mode:'推理', q:'碎形匠藏了一块角：另两块是 55° 和 65°，藏起来的是？', options:['50°','60°','70°'], correct:1, tip:'三块角加起来是 180°。' },
+    { kp:'四边形分类', mode:'推理', q:'它把门框拉歪了，四边长度没变，现在更像？', options:['长方形','平行四边形','梯形'], correct:1, tip:'角变了，对边方向有没有变。' },
+    { kp:'三角形边的关系', mode:'推理', q:'碎形匠递来 2、4、7 三根边条，能拼起来吗？', options:['能','不能，2+4 不够 7','不能，太长了'], correct:1, tip:'短的两根加起来，和最长的比。' },
+    { kp:'三角形分类', mode:'推理', q:'一个三角形最大角正好 90°，它是？', options:['锐角三角形','直角三角形','钝角三角形'], correct:1, tip:'看最大角和直角的关系。' },
+    { kp:'图形分类', mode:'推理', q:'按「边是不是直的」分开，哪块该单独放？', options:['圆片','梯形','三角形'], correct:0, tip:'摸摸边缘有没有一段一段的直线。' },
+    { kp:'四边形分类', mode:'推理', q:'碎形匠说「正方形不是长方形」，错在哪？', options:['把包含关系看反了','把边数数错了','把角算错了'], correct:0, tip:'看看长方形的要求，正方形是不是全满足。' }
   ]
 };
 
@@ -782,6 +906,7 @@ function loadLevel(i) {
   W.gateNear = null;
   W.items = [];
   W.mobTalk = null; W.mobAsked = false; W.mobLamp = null;
+  W.puzzle = null; W.marks = [];
   // 马里奥式问号金砖：硬实体、可站可顶，顶过才弹出文具盒
   W.bricks = L.caseAt ? [{
     x: L.caseAt - 24, y: 352, w: 48, h: 38,
@@ -845,6 +970,7 @@ function loadBoss() {
   P.hasRanged = true; P.pending = null;
   W.items = []; W.bricks = [];
   W.mobTalk = null; W.mobAsked = false; W.mobLamp = null;
+  W.puzzle = null; W.marks = [];
   S.cam = 0; S.combo = 0; S.comboT = 0;
   setScene('boss');
   toast(curChapter().boss + ' 有 ' + BOSS_LAYERS + ' 层护甲', '打满破甲槽它会喊停，答对一题掉一层护甲', 4.6);
@@ -1388,11 +1514,182 @@ function updateGates(dt) {
 function openGate(g) {
   if (!g || g.solved || S.paused) return;
   g.asked = true;
-  if (g.type === 'decimal') {
+  if (g.type === 'angle' || g.type === 'bridge') {
+    openWorldPuzzle(g);            // 知识直接长在世界里，不弹答题卡片
+  } else if (g.type === 'decimal') {
     openDecimal(g, () => solveGate(g));
   } else {
     if (g.type === 'audio' && g.say) speakEn(g.say);
     openChoice(g, () => solveGate(g));
+  }
+}
+
+/* ---------------- 世界内点选解谜 ----------------
+   角与边的题不弹卡片：暂停战斗时间，直接在画面上点几何碎片。
+   答错只是抖一下、不扣血、不消耗次数；答对让世界长出结构（见 solveGate）。
+   这是「知识以解密玩法进入」的最小形态，判题仍是本地离散比对。 */
+const PUZZLE_BOX = { x: 180, y: 128, w: 600, h: 290 };
+function puzzleSlots() {
+  return [200, 395, 590].map((x, i) => ({ x, y: 230, w: 170, h: 96, i }));
+}
+function openWorldPuzzle(g) {
+  W.puzzle = {
+    g, kind: g.type, opts: g.options, correct: g.correct,
+    hintShown: false, wrong: -1, wrongAt: 0
+  };
+  S.paused = true;               // 冻结战斗，思考时间充裕且不倒计时
+  SFX.bell();
+  toast('形状解谜', '点一块碎片，选错可以重来', 2.2);
+}
+function closeWorldPuzzle() {
+  W.puzzle = null;
+  S.paused = false;
+}
+function clickWorldPuzzle(x, y) {
+  const p = W.puzzle;
+  if (!p) return;
+  const B = PUZZLE_BOX;
+  if (x > B.x + B.w - 46 && x < B.x + B.w - 14 && y > B.y + 12 && y < B.y + 44) {
+    closeWorldPuzzle(); return;                       // 「先走走」
+  }
+  if (x > B.x + 20 && x < B.x + 200 && y > 340 && y < 372) {
+    if (p.hintShown) return;
+    if (S.coins < HINT_COST) { toast('金币不够', '打怪或开金砖能攒金币', 1.8); return; }
+    S.coins -= HINT_COST; saveProgress();
+    p.hintShown = true; SFX.coin();
+    return;
+  }
+  for (const s of puzzleSlots()) {
+    if (x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h) {
+      if (s.i === p.correct) {
+        SFX.solve();
+        closeWorldPuzzle();
+        solveGate(p.g);
+      } else {
+        SFX.wrong();
+        p.wrong = s.i; p.wrongAt = performance.now();
+        S.shake = 6;
+      }
+      return;
+    }
+  }
+}
+function drawPuzzlePiece(kind, cx, cy, label, state, idx) {
+  X.save();
+  const col = state === 'bad' ? '#ff8fa8' : (state === 'ok' ? '#ffd479' : '#9ff0d8');
+  X.strokeStyle = col;
+  X.fillStyle = state === 'bad' ? 'rgba(255,143,168,0.16)' : 'rgba(159,240,216,0.12)';
+  X.lineWidth = 2.4;
+  X.lineJoin = 'round';
+  X.beginPath();
+  if (kind === 'angle') {
+    // 碎片按标注的度数真的张开不同角度，孩子是在「看形状」而不是只读数
+    const deg = parseFloat(label) || [35, 60, 85][idx || 0];
+    const a = deg * Math.PI / 180;
+    const ox = cx - 24, oy = cy + 18;
+    X.moveTo(ox, oy); X.lineTo(ox + 50, oy);
+    X.moveTo(ox, oy); X.lineTo(ox + 46 * Math.cos(a), oy - 46 * Math.sin(a));
+    X.moveTo(ox + 16 * Math.cos(a), oy - 16 * Math.sin(a));
+    X.arc(ox, oy, 16, -a, 0);
+  } else {
+    X.moveTo(cx - 30, cy + 18);
+    X.lineTo(cx + 6, cy - 22);
+    X.lineTo(cx + 30, cy + 18);
+    X.closePath();
+    X.fill();
+  }
+  X.stroke();
+  X.fillStyle = col;
+  X.font = '600 15px "PingFang SC",sans-serif';
+  X.textAlign = 'center';
+  X.fillText(label, cx, cy + 44);
+  X.restore();
+}
+function drawWorldPuzzle() {
+  const p = W.puzzle;
+  if (!p) return;
+  const B = PUZZLE_BOX;
+  X.save();
+  X.fillStyle = 'rgba(14,8,28,0.82)';
+  rrect(B.x, B.y, B.w, B.h, 18); X.fill();
+  X.strokeStyle = 'rgba(159,240,216,0.75)'; X.lineWidth = 2;
+  rrect(B.x, B.y, B.w, B.h, 18); X.stroke();
+
+  X.textAlign = 'center';
+  X.fillStyle = '#9ff0d8';
+  X.font = '600 13px "PingFang SC",sans-serif';
+  X.fillText(p.kind === 'angle' ? '形 状 解 谜 · 补 上 那 块 角' : '形 状 解 谜 · 挑 一 组 边 条', VW / 2, B.y + 32);
+  X.fillStyle = '#ffe9fa';
+  X.font = '500 17px "PingFang SC",sans-serif';
+  X.fillText(p.g.q, VW / 2, B.y + 68);
+
+  for (const s of puzzleSlots()) {
+    const st = (p.wrong === s.i && performance.now() - p.wrongAt < 420) ? 'bad' : '';
+    X.fillStyle = 'rgba(159,240,216,0.06)';
+    X.strokeStyle = st === 'bad' ? 'rgba(255,143,168,0.9)' : 'rgba(159,240,216,0.45)';
+    X.lineWidth = 1.5;
+    rrect(s.x, s.y, s.w, s.h, 12); X.fill(); X.stroke();
+    drawPuzzlePiece(p.kind, s.x + s.w / 2, s.y + 26, p.opts[s.i], st, s.i);
+  }
+
+  X.textAlign = 'left';
+  X.font = '400 13px "PingFang SC",sans-serif';
+  X.fillStyle = 'rgba(255,233,250,0.75)';
+  X.fillText(p.hintShown ? ('提示：' + (p.g.tip || '再数一数边和角'))
+    : ('✦ 点这里花 ' + HINT_COST + ' 金币看提示'), B.x + 24, B.y + 222);
+  X.fillStyle = 'rgba(255,233,250,0.55)';
+  X.font = '400 12px "PingFang SC",sans-serif';
+  X.fillText('选错不扣血，可以慢慢想', B.x + 24, B.y + 250);
+
+  X.strokeStyle = 'rgba(255,233,250,0.6)'; X.lineWidth = 2;
+  X.beginPath();
+  X.moveTo(B.x + B.w - 38, B.y + 20); X.lineTo(B.x + B.w - 22, B.y + 36);
+  X.moveTo(B.x + B.w - 22, B.y + 20); X.lineTo(B.x + B.w - 38, B.y + 36);
+  X.stroke();
+  X.restore();
+}
+
+/* 答对后留在关卡里的几何结构：让「知识」看得见 */
+function drawMarks() {
+  for (const m of W.marks) {
+    const px = m.x - S.cam;
+    if (px > VW + 200 || px < -200) continue;
+    X.save();
+    X.strokeStyle = 'rgba(159,240,216,0.8)';
+    X.fillStyle = 'rgba(159,240,216,0.16)';
+    X.lineWidth = 2.4;
+    X.lineJoin = 'round';
+    if (m.type === 'belt') {
+      rrect(px - 70, 442, 190, 26, 8); X.fill(); X.stroke();
+      for (let i = 0; i < 6; i++) {
+        X.beginPath(); X.moveTo(px - 60 + i * 30, 468); X.lineTo(px - 46 + i * 30, 442); X.stroke();
+      }
+      for (const gx of [px - 58, px + 108]) {
+        X.beginPath(); X.arc(gx, 455, 10, 0, TAU); X.stroke();
+      }
+    } else if (m.type === 'tower') {
+      X.beginPath();
+      X.moveTo(px + 22, 250); X.lineTo(px - 30, 340); X.lineTo(px + 74, 340); X.closePath();
+      X.fill(); X.stroke();
+      X.beginPath(); X.moveTo(px + 22, 340); X.lineTo(px + 22, 470); X.stroke();
+      X.beginPath(); X.moveTo(px - 6, 400); X.lineTo(px + 50, 400); X.stroke();
+    } else if (m.type === 'skylight') {
+      X.beginPath();
+      X.moveTo(px + 22, 120); X.lineTo(px - 68, 236); X.lineTo(px + 112, 236); X.closePath();
+      X.fill(); X.stroke();
+      for (let i = 0; i < 4; i++) {
+        X.globalAlpha = 0.35;
+        X.beginPath(); X.moveTo(px - 40 + i * 38, 240); X.lineTo(px - 10 + i * 38, 470); X.stroke();
+        X.globalAlpha = 1;
+      }
+    } else if (m.type === 'frame') {
+      X.beginPath();
+      X.moveTo(px - 46, 250); X.lineTo(px + 100, 250);
+      X.lineTo(px + 76, 440); X.lineTo(px - 20, 440); X.closePath();
+      X.fill(); X.stroke();
+      X.beginPath(); X.moveTo(px - 46, 250); X.lineTo(px + 76, 440); X.stroke();
+    }
+    X.restore();
   }
 }
 
@@ -1533,6 +1830,16 @@ function solveGate(g) {
   P.energy = Math.min(3, P.energy + 1);
   toast('门开了', '知识点记下了 · 能量 +1', 1.8);
 
+  if (g.visual) {
+    W.marks.push({ type: g.visual, x: g.x });
+    if (g.visual === 'bridge' && g.bridgeX != null && g.bridgeW) {
+      // 断桥关：答对之后桥才真的成为可站立的平台
+      W.plats.push({ x: g.bridgeX, y: 470, w: g.bridgeW, h: 90, bridge: true });
+      rebuildSolids();
+    }
+    toast(g.visualLine || '修好了', '工坊又通了一段', 2.2);
+  }
+
 }
 
 function speakEn(text) {
@@ -1560,7 +1867,7 @@ function enterCorner() {
   SFX.bell();
   ring(b.x, b.y, '#a992d4', 30, 260, 0.7);
   burst(b.x, b.y, 18, '#cbb3f5', 260);
-  toast('钟声 · 幽灵喊停了', '这段时间它不会攻击你', 2.6);
+  toast('钟声 · ' + curChapter().boss + ' 喊停了', '这段时间它不会攻击你', 2.6);
   syncQuizBtn();
 }
 
@@ -1608,7 +1915,7 @@ function openBossPuzzle() {
     canSkip: true,
     onSkip: () => { b.puzzleReady = true; }   // 还想再想想，就留在角落，不倒计时
   });
-  openDecimal(pz, () => {
+  const onSolve = () => {
     b.layers = Math.max(0, b.layers - 1);      // 答对一题 → 消一层护盾
     b.shield = b.layers > 0;
     leaveCorner();                             // 答对 = 布局完成，回场执行
@@ -1616,7 +1923,14 @@ function openBossPuzzle() {
     burst(b.x, b.y, 14, '#ffe9b0', 260);
     if (b.layers === 0) toast('护甲全清！', '伤害 ×3 · 现在打它最疼', 2.6);
     else toast('消掉一层护甲', '还剩 ' + b.layers + ' 层 · 伤害 ×' + shieldMul(b).toFixed(1), 2.6);
-  });
+  };
+  // 小数峡谷 BOSS 是「小数点归位」输入题；碎形匠是形状推理选择题
+  if (pz.options) {
+    pz.tag = '破 甲 剧 情 · 形 状 判 断';
+    openChoice(pz, onSolve);
+  } else {
+    openDecimal(pz, onSolve);
+  }
 }
 
 /* ---------------- 更新：BOSS ---------------- */
@@ -1758,6 +2072,22 @@ function drawGround() {
   for (const p of W.plats) {
     const px = p.x - S.cam;
     if (px > VW + 60 || px + p.w < -60) continue;
+    if (p.bridge) {
+      // 答对后长出来的三角桁架桥：看得见结构，也真的能踩
+      X.fillStyle = '#4a2a68';
+      rrect(px, p.y, p.w, 26, 6); X.fill();
+      X.strokeStyle = '#9ff0d8'; X.lineWidth = 2.2;
+      X.beginPath();
+      X.moveTo(px, p.y); X.lineTo(px + p.w, p.y);
+      X.moveTo(px, p.y + 26); X.lineTo(px + p.w, p.y + 26);
+      for (let x = 0; x + 48 <= p.w; x += 48) {
+        X.moveTo(px + x, p.y + 26);
+        X.lineTo(px + x + 24, p.y);
+        X.lineTo(px + x + 48, p.y + 26);
+      }
+      X.stroke();
+      continue;
+    }
     // 土体
     const g = X.createLinearGradient(0, p.y, 0, p.y + p.h);
     g.addColorStop(0, '#5a3070');
@@ -2608,6 +2938,72 @@ function drawMobCine(m) {
   X.restore();
 }
 
+/* 碎形匠：全部用 Canvas 多边形画，不需要新位图资产；
+   沿用幽灵的睡觉呼吸 / 闭眼 / z z z，护甲环与血条仍由公共代码画。 */
+function drawShapeBoss(b, px, py) {
+  X.save();
+  X.translate(px, py);
+  const br = Math.sin(b.t * 1.7);
+  const k = b.corner ? 0.84 + br * 0.018 : 1;
+  X.scale(k, k);
+  X.rotate(Math.sin(b.t * (b.corner ? 0.7 : 1.1)) * 0.03);
+  if (b.corner) X.globalAlpha = 0.72;
+  if (b.flash > 0) X.filter = 'brightness(' + (1 + b.flash * 0.9) + ')';
+
+  X.lineJoin = 'round';
+  X.fillStyle = b.flash > 0 ? '#d9fff0' : '#7fe3c4';
+  X.strokeStyle = '#2c6a5a'; X.lineWidth = 3;
+  X.beginPath();
+  X.moveTo(0, -70); X.lineTo(62, -34); X.lineTo(62, 34);
+  X.lineTo(0, 76); X.lineTo(-62, 34); X.lineTo(-62, -34);
+  X.closePath(); X.fill(); X.stroke();
+
+  X.strokeStyle = 'rgba(28,70,60,0.45)'; X.lineWidth = 2;
+  X.beginPath();
+  X.moveTo(-62, -34); X.lineTo(0, -6); X.lineTo(62, -34);
+  X.moveTo(0, -6); X.lineTo(0, 76);
+  X.moveTo(-62, 34); X.lineTo(0, -6); X.lineTo(62, 34);
+  X.stroke();
+
+  X.strokeStyle = '#ffd479'; X.lineWidth = 7; X.lineCap = 'round';
+  X.beginPath();
+  X.moveTo(-62, -10); X.lineTo(-98, 30);
+  X.moveTo(62, -10); X.lineTo(98, 30);
+  X.stroke();
+
+  X.fillStyle = '#ffd479'; X.strokeStyle = '#2c6a5a'; X.lineWidth = 3;
+  X.beginPath(); X.moveTo(0, -122); X.lineTo(34, -72); X.lineTo(-34, -72); X.closePath();
+  X.fill(); X.stroke();
+
+  X.strokeStyle = '#2c6a5a'; X.lineWidth = 3;
+  if (b.corner) {
+    X.beginPath();
+    X.moveTo(-20, -92); X.lineTo(-6, -92);
+    X.moveTo(6, -92); X.lineTo(20, -92);
+    X.stroke();
+  } else {
+    X.fillStyle = '#2c6a5a';
+    X.beginPath(); X.arc(-13, -93, 4, 0, TAU); X.arc(13, -93, 4, 0, TAU); X.fill();
+  }
+  X.filter = 'none';
+
+  if (b.corner) {
+    X.fillStyle = '#cbb3f5';
+    X.textAlign = 'center';
+    for (let i = 0; i < 3; i++) {
+      const zt = (b.t * 0.42 + i / 3) % 1;
+      const zx = 14 + zt * 58 + Math.sin(b.t * 1.6 + i) * 2.5;
+      const zy = -112 - zt * 36;
+      X.globalAlpha = 0.15 + 0.75 * Math.min(1, (1 - zt) * 2.2);
+      X.font = '600 ' + (10 + zt * 5).toFixed(1) + 'px "PingFang SC",sans-serif';
+      X.fillText('z', zx, zy);
+    }
+    X.globalAlpha = 1;
+    X.textAlign = 'left';
+  }
+  X.restore();
+}
+
 function drawBoss() {
   const b = W.boss;
   if (!b) return;
@@ -2623,8 +3019,10 @@ function drawBoss() {
   }
   X.save();
   if (b.dead) X.globalAlpha = clamp(b.deathT / 1.6, 0, 1);
-  // 灵体
-  if (SPR.boss) {
+  // 灵体（棱角工坊用程序化几何皮肤，其余组用幽灵位图）
+  if (curChapter().id === 'shape') {
+    drawShapeBoss(b, px, py);
+  } else if (SPR.boss) {
     const img = SPR.boss;
     const H = 210;
     const w = img.width * (H / img.height);
@@ -2710,7 +3108,7 @@ function drawBoss() {
   X.fillStyle = '#ffe9fa';
   X.font = '600 14px "PingFang SC",sans-serif';
   X.textAlign = 'center';
-  X.fillText('小数点幽灵', VW / 2, by + 40);
+  X.fillText(curChapter().boss, VW / 2, by + 40);
 
   // 护盾状态徽标：把「为什么打不动」写在 BOSS 头顶
   const sw = 214, sx = px - sw / 2, sy = py - 185;   // 上移给头顶「z z z」留空间
@@ -2761,29 +3159,50 @@ function drawGate(g) {
   const px = g.x - S.cam;
   if (px > VW + 80 || px < -80) return;
   const pulse = 0.5 + 0.5 * Math.sin((g.glowT || 0) * 3);
+  const geo = curChapter().id === 'shape';
+  const glow = geo ? 'rgba(159,240,216,' : 'rgba(255,179,230,';
+  const gold = geo ? '#9ff0d8' : '#ffd479';
+  const goldRGB = geo ? 'rgba(159,240,216,' : 'rgba(255,212,121,';
 
   // 门框光
   X.save();
   X.globalAlpha = 0.35 + pulse * 0.3;
   const gd = X.createLinearGradient(px, 0, px + 44, 0);
-  gd.addColorStop(0, 'rgba(255,179,230,0)');
-  gd.addColorStop(0.5, 'rgba(255,179,230,0.7)');
-  gd.addColorStop(1, 'rgba(255,179,230,0)');
+  gd.addColorStop(0, glow + '0)');
+  gd.addColorStop(0.5, glow + '0.7)');
+  gd.addColorStop(1, glow + '0)');
   X.fillStyle = gd;
   X.fillRect(px - 10, 190, 64, 280);
   X.restore();
 
   X.fillStyle = '#3a2150';
   rrect(px, 190, 44, 280, 6); X.fill();
-  X.strokeStyle = `rgba(255,212,121,${0.5 + pulse * 0.45})`;
+  X.strokeStyle = goldRGB + (0.5 + pulse * 0.45) + ')';
   X.lineWidth = 2;
   rrect(px + 3, 193, 38, 274, 5); X.stroke();
 
-  X.fillStyle = '#ffd479';
-  X.font = '600 15px "PingFang SC",sans-serif';
+  X.fillStyle = gold;
   X.textAlign = 'center';
-  X.fillText('?', px + 22, 232);
-  const chars = ['知', '识', '门'];
+  if (geo) {
+    // 形状门锁：门顶的图标就是本关要判断的结构
+    X.save();
+    X.translate(px + 22, 226);
+    X.strokeStyle = gold; X.lineWidth = 2.4; X.lineJoin = 'round';
+    X.beginPath();
+    if (g.type === 'tri' || g.type === 'angle') {
+      X.moveTo(0, -13); X.lineTo(13, 11); X.lineTo(-13, 11); X.closePath();
+    } else if (g.type === 'bridge') {
+      X.moveTo(-13, 11); X.lineTo(0, -13); X.lineTo(13, 11);
+    } else {
+      X.rect(-13, -11, 26, 22);
+    }
+    X.stroke();
+    X.restore();
+  } else {
+    X.font = '600 15px "PingFang SC",sans-serif';
+    X.fillText('?', px + 22, 232);
+  }
+  const chars = geo ? ['边', '角', '锁'] : ['知', '识', '门'];
   X.font = '600 14px "PingFang SC",sans-serif';
   for (let i = 0; i < 3; i++) {
     X.fillText(chars[i], px + 22, 270 + i * 20);
@@ -2793,14 +3212,14 @@ function drawGate(g) {
   if (W.gateNear === g) {
     const a = 0.72 + 0.28 * Math.sin(S.time * 4);
     X.globalAlpha = a;
-    X.fillStyle = '#ffd479';
+    X.fillStyle = gold;
     X.beginPath(); X.arc(px + 22, 350, 15, 0, TAU); X.fill();
     X.fillStyle = '#3a2150';
     X.beginPath(); X.arc(px + 22, 347, 4.5, 0, TAU); X.fill();
     rrect(px + 19.5, 349, 5, 10, 2); X.fill();
     X.fillStyle = 'rgba(30,14,46,0.88)';
     rrect(px - 62, 150, 168, 26, 13); X.fill();
-    X.strokeStyle = 'rgba(255,212,121,0.85)'; X.lineWidth = 1.4;
+    X.strokeStyle = goldRGB + '0.85)'; X.lineWidth = 1.4;
     rrect(px - 62, 150, 168, 26, 13); X.stroke();
     X.fillStyle = '#ffe9b0';
     X.font = '600 12px "PingFang SC",sans-serif';
@@ -2975,6 +3394,7 @@ function drawPlay() {
 
   bg();
   drawGround();
+  drawMarks();
   drawMobLamp();
   drawBricks();
   for (const g of W.gates) drawGate(g);
@@ -3033,6 +3453,7 @@ function drawPlay() {
 
   X.restore();
 
+  if (W.puzzle) drawWorldPuzzle();
   if (!S.cine) drawHUD();
   drawToast();
 
@@ -3319,6 +3740,7 @@ function drawClear() {
 
 /* ---------------- 点击处理 ---------------- */
 function handleTap(x, y) {
+  if (W.puzzle) { clickWorldPuzzle(x, y); return; }
   if (S.scene === 'title') {
     setScene('map');
     return;
@@ -3615,10 +4037,18 @@ function openChoice(g, onWin) {
       <div class="qc-hint hidden" id="qcHint">${g.tip || '想清楚再点，点错了可以重来。'}</div>
       <div class="qc-buy" id="qcBuy">✦ 花 ${HINT_COST} 金币看提示</div>
       ${g.type === 'audio' ? '<div class="qc-replay" id="replay">再听一遍</div>' : ''}
+      ${g.canSkip ? '<div class="qc-skip" id="qcskip">先不打，躲一下</div>' : ''}
     </div>`;
   $('card').classList.remove('hidden');
   bindHint();
   if (g.say) speakEn(g.say);
+  if ($('qcskip')) {
+    $('qcskip').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      closeCard();
+      if (g.onSkip) g.onSkip();
+    });
+  }
 
   const btns = Array.from(document.querySelectorAll('.copt'));
   let locked = false;
