@@ -373,6 +373,7 @@ bindBtn('bQuiz', pressQuiz);
 window.addEventListener('keydown', e => {
   if (e.repeat) return;
   initAudio();
+  if (e.code === 'Escape' && S.scene === 'map' && S.chapter !== null) { S.chapter = null; return; }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') IN.ax = -1;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') IN.ax = 1;
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') IN.jumpQ = true;
@@ -397,6 +398,46 @@ CV.addEventListener('pointerdown', e => {
   handleTap(v.x, v.y);
 });
 
+/* ---------------- 模块组（章节组） ----------------
+   教材基准：北师大版 四年级下册（现行版）官方单元 → 游戏世界。
+   组与组完全独立：进游戏就能任选，不用先通关小数峡谷；组内才线性解锁。
+   每组的关卡是 LEVELS 里连续一段 [from, from+count)。
+   新增一组只加数据：LEVELS 追加关卡、CHAPTERS 追加一条、QBANK 加同名题库桶。
+   ready:false = 世界还在建，地图上可见但不可进，不影响已有存档与玩法。 */
+const CHAPTERS = [
+  { id: 'decimal', name: '小数峡谷', unit: '一 小数的意义和加减法 / 三 小数乘法',
+    from: 0, count: 4, ready: true, tint: '#ffb3e6', icon: 'dot',
+    tags: ['小数意义', '小数加减', '比大小', '混搭门'],
+    boss: '小数点幽灵', bossQ: 'boss',
+    clearLine: '你打败了小数点幽灵 —— 那个总把点搬来搬去的家伙。' },
+  { id: 'shape', name: '棱角工坊', unit: '二 认识三角形和四边形',
+    from: 4, count: 5, ready: false, tint: '#9ff0d8', icon: 'tri',
+    tags: ['图形分类', '三角形分类', '内角和', '边的关系', '四边形分类'],
+    boss: '碎形匠', bossQ: 'shapeBoss',
+    clearLine: '散架的棱角工坊，被你一块块拼了回去。' },
+  { id: 'view', name: '镜塔观测台', unit: '四 观察物体',
+    from: 9, count: 3, ready: false, tint: '#cbb3f5', icon: 'cube',
+    tags: ['不同方向', '搭一搭', '还原视图'],
+    boss: '影子观测者', bossQ: 'viewBoss',
+    clearLine: '镜塔的每一面，你都看清了。' },
+  { id: 'equation', name: '天平城', unit: '五 认识方程',
+    from: 12, count: 4, ready: false, tint: '#ffd479', icon: 'balance',
+    tags: ['用字母表示数', '等量关系', '方程', '解方程'],
+    boss: '砝码巫师', bossQ: 'eqBoss',
+    clearLine: '天平城终于不再乱晃了。' },
+  { id: 'fun', name: '拼砖广场', unit: '数学好玩（密铺 / 优化）',
+    from: 16, count: 3, ready: false, tint: '#a9d8ff', icon: 'tile',
+    tags: ['密铺', '优化', '统筹'],
+    boss: '乱砖匠', bossQ: 'funBoss',
+    clearLine: '广场铺得严丝合缝，一块不剩。' },
+  { id: 'data', name: '统计图灯塔', unit: '六 数据的表示和分析',
+    from: 19, count: 3, ready: false, tint: '#ffa8a8', icon: 'bar',
+    tags: ['条形统计图', '折线统计图', '平均数'],
+    boss: '糊涂制图师', bossQ: 'dataBoss',
+    clearLine: '灯塔的灯，按数据一盏盏亮了。' }
+];
+const TOTAL_LEVELS = CHAPTERS.reduce((a, c) => a + c.count, 0);
+
 /* ---------------- 全局状态 ---------------- */
 const S = {
   scene: 'title',
@@ -407,8 +448,9 @@ const S = {
   flash: 0,
   flashColor: '#ffffff',
   level: 0,
-  cleared: [false, false, false, false],
-  bossCleared: false,
+  chapter: null,                       // null = 一级世界地图；否则是组内关卡页
+  cleared: Array(TOTAL_LEVELS).fill(false),
+  bossOf: {},                          // 按组记录 BOSS 通关，组间互不干扰
   mountUnlocked: false,
   combo: 0,
   comboT: 0,
@@ -421,22 +463,38 @@ const S = {
 function loadProgress() {
   try {
     const d = JSON.parse(localStorage.getItem('pony_academy_v1') || 'null');
-    if (d && Array.isArray(d.cleared)) {
-      S.cleared = d.cleared.slice(0, 4);
-      S.bossCleared = !!d.bossCleared;
-      S.mountUnlocked = !!d.mountUnlocked;
-      S.coins = Math.max(0, Number(d.coins) || 0);
+    if (!d) return;
+    if (Array.isArray(d.cleared)) {
+      S.cleared = Array.from({ length: TOTAL_LEVELS }, (_, i) => !!d.cleared[i]);
     }
+    S.bossOf = (d.bossOf && typeof d.bossOf === 'object') ? { ...d.bossOf } : {};
+    if (d.bossCleared) S.bossOf.decimal = true;   // 老存档：单 BOSS 标记迁移到小数峡谷
+    S.mountUnlocked = !!d.mountUnlocked;
+    S.coins = Math.max(0, Number(d.coins) || 0);
   } catch (_) {}
 }
 function saveProgress() {
   try {
     localStorage.setItem('pony_academy_v1', JSON.stringify({
-      cleared: S.cleared, bossCleared: S.bossCleared, mountUnlocked: S.mountUnlocked, coins: S.coins
+      cleared: S.cleared, bossOf: S.bossOf,
+      bossCleared: !!S.bossOf.decimal,          // 兼容旧版离线文件读取
+      mountUnlocked: S.mountUnlocked, coins: S.coins
     }));
   } catch (_) {}
 }
 loadProgress();
+
+function chapterById(id) { return CHAPTERS.find(c => c.id === id) || null; }
+function curChapter() { return chapterById(S.chapter) || CHAPTERS[0]; }
+function chapterDone(c) {
+  for (let i = 0; i < c.count; i++) if (!S.cleared[c.from + i]) return false;
+  return true;
+}
+function chapterStars(c) {
+  let n = 0;
+  for (let i = 0; i < c.count; i++) if (S.cleared[c.from + i]) n++;
+  return n;
+}
 
 function setScene(s) {
   S.scene = s;
@@ -572,7 +630,7 @@ const LEVELS = [
   }
 ];
 
-const TAGS = ['小数意义', '小数加减', '比大小', '混搭门'];
+const TAGS = CHAPTERS[0].tags;   // 兼容别名：地图节点改用 curChapter().tags
 
 /* ---------------- 题库：每次抽题都洗牌，重玩不撞题 ----------------
    教材基准：北师大版 四年级下册（现行版）。每道题的 kp 对应官方章节树的课题，
@@ -789,7 +847,7 @@ function loadBoss() {
   W.mobTalk = null; W.mobAsked = false; W.mobLamp = null;
   S.cam = 0; S.combo = 0; S.comboT = 0;
   setScene('boss');
-  toast('小数点幽灵有 4 层护甲', '打满破甲槽它会喊停，答对一题掉一层护甲', 4.6);
+  toast(curChapter().boss + ' 有 ' + BOSS_LAYERS + ' 层护甲', '打满破甲槽它会喊停，答对一题掉一层护甲', 4.6);
   SFX.boss();
 }
 
@@ -1545,7 +1603,8 @@ function openBossPuzzle() {
   // 硬封印：知识点只出现在角落（非战斗时间），回合内任何入口都打不开
   if (!b || !b.corner || b.layers <= 0 || !b.puzzleReady || S.paused) return;
   b.puzzleReady = false;
-  const pz = Object.assign({}, drawQuestion('boss'), {
+  const bq = QBANK[curChapter().bossQ] ? curChapter().bossQ : 'boss';
+  const pz = Object.assign({}, drawQuestion(bq), {
     canSkip: true,
     onSkip: () => { b.puzzleReady = true; }   // 还想再想想，就留在角落，不倒计时
   });
@@ -1573,7 +1632,7 @@ function updateBoss(dt) {
     b.deathT -= dt;
     b.y += 18 * dt;
     if (b.deathT <= 0 && S.scene === 'boss') {
-      S.bossCleared = true; saveProgress();
+      S.bossOf[curChapter().id] = true; saveProgress();
       SFX.win();
       setScene('clear');
       S.menuT = 0;
@@ -2890,7 +2949,7 @@ function drawToast() {
   X.save();
   X.globalAlpha = a;
   X.textAlign = 'center';
-  const baseY = (S.scene === 'map') ? 152 : 108;
+  const baseY = (S.scene === 'map') ? (S.chapter === null ? 120 : 152) : 108;
   X.font = '600 19px "PingFang SC",sans-serif';
   X.fillStyle = '#ffe9fa';
   X.strokeStyle = 'rgba(20,8,32,0.75)';
@@ -3028,23 +3087,131 @@ function drawTitle() {
   X.restore();
 }
 
-function drawMap() {
+/* ---------------- 地图：一级世界地图 / 二级关卡页 ----------------
+   S.chapter === null 显示所有模块组；选中后复用原来的关卡节点页。
+   组与组独立：一级页不做任何前置解锁，只有组内关卡才线性解锁。 */
+function chapterCards() {
+  return CHAPTERS.map((c, i) => ({
+    c, x: 60 + (i % 3) * 300, y: 148 + Math.floor(i / 3) * 170, w: 260, h: 140
+  }));
+}
+function chapterGap(c) {
+  return c.count > 1 ? Math.min(178, (VW - 300) / (c.count - 1)) : 0;
+}
+function levelNodes(c) {
+  const gap = chapterGap(c);
+  const nodes = [];
+  for (let i = 0; i < c.count; i++) nodes.push({ x: 150 + i * gap, y: 250, i: c.from + i, boss: false });
+  nodes.push({ x: VW / 2, y: 400, i: -1, boss: true });
+  return nodes;
+}
+
+function drawChapterIcon(c, x, y) {
+  X.save();
+  X.translate(x, y);
+  X.strokeStyle = c.tint;
+  X.fillStyle = c.tint;
+  X.lineWidth = 2.2;
+  X.lineJoin = 'round';
+  X.globalAlpha = 0.9;
+  X.beginPath();
+  switch (c.icon) {
+    case 'dot':
+      for (const dx of [-11, 0, 11]) { X.moveTo(dx + 3.2, 8); X.arc(dx, 8, 3.2, 0, TAU); }
+      X.moveTo(-16, -6); X.lineTo(16, -6); break;
+    case 'tri':
+      X.moveTo(0, -14); X.lineTo(15, 12); X.lineTo(-15, 12); X.closePath(); break;
+    case 'cube':
+      X.rect(-12, -4, 24, 18);
+      X.moveTo(-12, -4); X.lineTo(-5, -12); X.lineTo(7, -12); X.lineTo(12, -4);
+      X.moveTo(7, -12); X.lineTo(7, 4); break;
+    case 'balance':
+      X.moveTo(-18, -8); X.lineTo(18, -8);
+      X.moveTo(0, -8); X.lineTo(0, 13);
+      X.moveTo(-12, 13); X.lineTo(12, 13);
+      X.moveTo(-18, -8); X.lineTo(-18, 1); X.moveTo(18, -8); X.lineTo(18, 1); break;
+    case 'tile':
+      for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) X.rect(-18 + k * 12, -11 + r * 12, 11, 11);
+      break;
+    case 'bar':
+      X.rect(-16, 2, 8, 12); X.rect(-4, -8, 8, 22); X.rect(8, -14, 8, 28); break;
+  }
+  X.stroke();
+  X.restore();
+}
+
+function drawChapterMap() {
   bg();
   X.save();
   X.textAlign = 'center';
   X.font = '700 26px "PingFang SC",sans-serif';
   X.fillStyle = '#ffe9fa';
-  X.fillText('小数峡谷 · 选择关卡', VW / 2, 66);
+  X.fillText('小马魔法学院 · 数学柱', VW / 2, 62);
   X.font = '400 13px "PingFang SC",sans-serif';
   X.fillStyle = 'rgba(255,233,250,0.55)';
-  X.fillText('全部通关才能挑战最终 BOSS', VW / 2, 92);
+  X.fillText(BOOK.version + ' ' + BOOK.grade + ' · 各组独立，不用先通关小数峡谷', VW / 2, 90);
   X.restore();
 
-  const nodes = [];
-  for (let i = 0; i < 4; i++) nodes.push({ x: 150 + i * 178, y: 250, i: i, boss: false });
-  nodes.push({ x: VW / 2, y: 400, i: -1, boss: true });
+  for (const card of chapterCards()) {
+    const c = card.c, x = card.x, y = card.y, w = card.w, h = card.h;
+    X.save();
+    X.globalAlpha = c.ready ? 1 : 0.72;
+    X.fillStyle = c.ready ? 'rgba(255,179,230,0.10)' : 'rgba(120,100,150,0.12)';
+    X.strokeStyle = c.ready ? c.tint : 'rgba(160,140,190,0.55)';
+    X.lineWidth = c.ready ? 2 : 1.2;
+    rrect(x, y, w, h, 14); X.fill(); X.stroke();
+    drawChapterIcon(c, x + 36, y + 40);
+    X.textAlign = 'left';
+    X.font = '700 21px "PingFang SC",sans-serif';
+    X.fillStyle = c.ready ? '#ffe9fa' : 'rgba(255,233,250,0.72)';
+    X.fillText(c.name, x + 66, y + 46);
+    X.font = '400 12px "PingFang SC",sans-serif';
+    X.fillStyle = 'rgba(255,233,250,0.6)';
+    X.fillText(c.unit, x + 20, y + 80);
+    X.font = '600 12px "PingFang SC",sans-serif';
+    X.fillStyle = c.ready ? c.tint : 'rgba(255,233,250,0.55)';
+    const label = c.ready
+      ? ('已通关 ' + chapterStars(c) + '/' + c.count + ' 关' + (S.bossOf[c.id] ? ' · BOSS 已过' : ''))
+      : '建造中 · 下一批就开';
+    X.fillText(label, x + 20, y + 114);
+    X.restore();
+  }
 
-  // 连线
+  X.save();
+  X.textAlign = 'center';
+  X.font = '400 12px "PingFang SC",sans-serif';
+  X.fillStyle = 'rgba(255,233,250,0.45)';
+  X.fillText('点模块组进入 · 组内关卡依次解锁，各组进度互不干扰', VW / 2, VH - 24);
+  X.restore();
+  drawToast();
+}
+
+function drawLevelMap() {
+  const cur = curChapter();
+  bg();
+  X.save();
+  X.textAlign = 'center';
+  X.font = '700 26px "PingFang SC",sans-serif';
+  X.fillStyle = '#ffe9fa';
+  X.fillText(cur.name + ' · 选择关卡', VW / 2, 66);
+  X.font = '400 13px "PingFang SC",sans-serif';
+  X.fillStyle = 'rgba(255,233,250,0.55)';
+  X.fillText(cur.unit + ' · 全部通关才能挑战 ' + cur.boss, VW / 2, 92);
+  X.restore();
+
+  // 返回一级世界地图（触屏 + Esc 都能用）
+  X.save();
+  X.fillStyle = 'rgba(255,233,250,0.10)';
+  X.strokeStyle = 'rgba(255,233,250,0.35)';
+  X.lineWidth = 1.2;
+  rrect(24, 24, 148, 38, 10); X.fill(); X.stroke();
+  X.textAlign = 'center';
+  X.font = '600 13px "PingFang SC",sans-serif';
+  X.fillStyle = 'rgba(255,233,250,0.8)';
+  X.fillText('← 世界地图', 98, 48);
+  X.restore();
+
+  const nodes = levelNodes(cur);
   X.strokeStyle = 'rgba(255,179,230,0.28)';
   X.lineWidth = 2;
   X.setLineDash([6, 7]);
@@ -3057,10 +3224,8 @@ function drawMap() {
   X.setLineDash([]);
 
   for (const n of nodes) {
-    const unlocked = n.boss
-      ? S.cleared.every(Boolean)
-      : (n.i === 0 || S.cleared[n.i - 1]);
-    const done = n.boss ? S.bossCleared : S.cleared[n.i];
+    const unlocked = n.boss ? chapterDone(cur) : (n.i === cur.from || S.cleared[n.i - 1]);
+    const done = n.boss ? !!S.bossOf[cur.id] : S.cleared[n.i];
     const pulse = 1 + Math.sin(S.time * 2.4 + n.i) * 0.03;
 
     X.save();
@@ -3070,7 +3235,7 @@ function drawMap() {
 
     X.fillStyle = done ? 'rgba(159,240,216,0.18)' : (unlocked ? 'rgba(255,179,230,0.16)' : 'rgba(120,100,150,0.16)');
     X.beginPath(); X.arc(0, 0, n.boss ? 52 : 40, 0, TAU); X.fill();
-    X.strokeStyle = done ? '#9ff0d8' : (unlocked ? '#ffb3e6' : '#7a6a94');
+    X.strokeStyle = done ? '#9ff0d8' : (unlocked ? cur.tint : '#7a6a94');
     X.lineWidth = 2.5;
     X.beginPath(); X.arc(0, 0, n.boss ? 52 : 40, 0, TAU); X.stroke();
 
@@ -3080,14 +3245,14 @@ function drawMap() {
       X.font = '700 15px "PingFang SC",sans-serif';
       X.fillText('BOSS', 0, -2);
       X.font = '400 11px "PingFang SC",sans-serif';
-      X.fillText(unlocked ? '小数点幽灵' : '未解锁', 0, 18);
+      X.fillText(unlocked ? cur.boss : '未解锁', 0, 18);
     } else {
       X.fillStyle = '#ffe9fa';
       X.font = '700 22px "PingFang SC",sans-serif';
-      X.fillText(done ? '★' : String(n.i + 1), 0, 2);
+      X.fillText(done ? '★' : String(n.i - cur.from + 1), 0, 2);
       X.font = '600 11px "PingFang SC",sans-serif';
       X.fillStyle = 'rgba(255,233,250,0.8)';
-      X.fillText(TAGS[n.i], 0, 26);
+      X.fillText(cur.tags[n.i - cur.from], 0, 26);
     }
     X.restore();
   }
@@ -3102,6 +3267,11 @@ function drawMap() {
   drawToast();
 }
 
+function drawMap() {
+  if (S.chapter === null) drawChapterMap();
+  else drawLevelMap();
+}
+
 function drawClear() {
   bg();
   const t = S.menuT;
@@ -3113,18 +3283,20 @@ function drawClear() {
   g.addColorStop(1, 'rgba(255,212,121,0)');
   X.fillStyle = g; X.fillRect(0, 0, VW, VH);
 
+  const cur = curChapter();
+  const next = CHAPTERS.find(c => c.ready && c.id !== cur.id) || null;
   X.font = '800 46px "PingFang SC",sans-serif';
   X.fillStyle = '#ffd479';
   X.shadowColor = 'rgba(255,212,121,0.9)'; X.shadowBlur = 34;
-  X.fillText('四柱之一 · 归位', VW / 2, 170);
+  X.fillText(cur.name + ' · 修复完成', VW / 2, 170);
   X.shadowBlur = 0;
 
   X.font = '500 16px "PingFang SC",sans-serif';
   X.fillStyle = '#ffe9fa';
-  X.fillText('你打败了小数点幽灵 —— 那个总把点搬来搬去的家伙。', VW / 2, 214);
+  X.fillText(cur.clearLine, VW / 2, 214);
   X.font = '400 14px "PingFang SC",sans-serif';
   X.fillStyle = 'rgba(255,233,250,0.7)';
-  X.fillText('下一根柱子：文字花园 · 吞字兽', VW / 2, 244);
+  X.fillText(next ? '下一个世界：' + next.name : '更多世界正在建造', VW / 2, 244);
 
   X.globalAlpha = 0.55 + 0.45 * Math.sin(t * 3);
   X.font = '600 17px "PingFang SC",sans-serif';
@@ -3152,16 +3324,25 @@ function handleTap(x, y) {
     return;
   }
   if (S.scene === 'map') {
-    const nodes = [];
-    for (let i = 0; i < 4; i++) nodes.push({ x: 150 + i * 178, y: 250, i });
-    nodes.push({ x: VW / 2, y: 400, i: -1, boss: true });
-    for (const n of nodes) {
+    if (S.chapter === null) {
+      for (const card of chapterCards()) {
+        if (x > card.x && x < card.x + card.w && y > card.y && y < card.y + card.h) {
+          if (!card.c.ready) { toast('还在建造', card.c.name + ' · 下一批就开', 1.8); return; }
+          S.chapter = card.c.id;
+          return;
+        }
+      }
+      return;
+    }
+    const cur = curChapter();
+    if (x > 24 && x < 172 && y > 24 && y < 62) { S.chapter = null; return; }
+    for (const n of levelNodes(cur)) {
       if (Math.hypot(x - n.x, y - n.y) < 60) {
         if (n.boss) {
-          if (!S.cleared.every(Boolean)) { toast('还差几关', '先把四个知识门都打开', 1.6); return; }
+          if (!chapterDone(cur)) { toast('还差几关', '先把这一组的知识门都打开', 1.6); return; }
           loadBoss();
         } else {
-          const unlocked = n.i === 0 || S.cleared[n.i - 1];
+          const unlocked = n.i === cur.from || S.cleared[n.i - 1];
           if (!unlocked) { toast('还没解锁', '先通过前一关', 1.6); return; }
           loadLevel(n.i);
         }
