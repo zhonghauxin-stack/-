@@ -614,7 +614,15 @@ const QBANK = {
   ]
 };
 
-const BOSS_LAYERS = 4;             // 护盾层数，答对一题消一层
+const BOSS_LAYERS = 4;             // 护甲层数，答对一题掉一层
+const BREACH = 45;                 // 每打满 45 点基础伤害，当前这层护甲就需要被破
+const CINE_T = 2.0;                // 剧情台词时长；不按跳过也会自动出题
+const BOSS_LINES = [
+  '你要答题才能打碎我的护甲哦',
+  '还有三层呢……再答一题试试？',
+  '嗯，这层也得靠知识才撬得动',
+  '最后一层了，答对我就没护甲啦'
+];
 function shieldMul(b) { return 1 + (BOSS_LAYERS - b.layers) * 0.5; }   // 1x → 3x
 
 const QDECK = {};                  // 每种题型一副洗好的牌，抽完再洗
@@ -703,8 +711,8 @@ function loadBoss() {
   W.boss = {
     x: 760, y: 330, baseY: 330, hp: 400, max: 400,
     t: 0, shield: true, layers: BOSS_LAYERS,
-    // 拳击回合模型：round=回合内(只打不思考) / corner=角落休息(知识出现)
-    corner: false, round: 1,
+    // 破甲剧情：breach=本层打出的伤害 / cine=台词动画剩余 / corner=非战斗时间
+    breach: 0, cine: 0, line: '', round: 1, corner: false,
     phase: 0, flash: 0, shootT: 2.2, immuneT: 0, puzzleReady: false, dead: false, deathT: 0
   };
   rebuildSolids();
@@ -716,7 +724,7 @@ function loadBoss() {
   W.items = []; W.bricks = [];
   S.cam = 0; S.combo = 0; S.comboT = 0;
   setScene('boss');
-  toast('回答问题可以清除护盾', '按「答题」幽灵就睡觉不攻击 · 4 层护盾答对一题消一层', 5.0);
+  toast('小数点幽灵有 4 层护甲', '打满破甲槽它会喊停，答对一题掉一层护甲', 4.6);
   SFX.boss();
 }
 
@@ -875,6 +883,7 @@ function damageBoss(dmg) {
   // 答对越多、护盾剩得越少，同样的攻击造成的伤害越重（1x → 3x）
   const mul = shieldMul(b);
   const real = Math.round(dmg * mul);
+  if (b.layers > 0) b.breach += dmg;   // 破甲槽按基础伤害累计，四层节奏一致
   b.hp -= real;
   b.flash = 1;
   S.combo++; S.comboT = 1.6;
@@ -891,13 +900,17 @@ function damageBoss(dmg) {
     SFX.ult();
     for (let i = 0; i < 6; i++) ring(b.x, b.y, '#ffb3e6', 20 + i * 20, 200 + i * 40, 0.7 + i * 0.1);
     burst(b.x, b.y, 60, '#ffb3e6', 460);
+    return;
   }
+  // 打着打着，这一层护甲需要被打破了 → 剧情暂停，怪物喊停
+  if (b.layers > 0 && b.breach >= BREACH) enterCorner();
 }
 
 function useUltimate() {
   const cb = W.isBoss ? W.boss : null;
-  if (cb && cb.corner) {                // 角落里 ★ 只用来打开布局，不放大招
-    if (cb.puzzleReady) openBossPuzzle();
+  if (cb && cb.corner) {                // 角落里 ★ 只用来跳过台词或打开布局
+    if (cb.cine > 0) skipCine();
+    else if (cb.puzzleReady) openBossPuzzle();
     return;
   }
   if (P.energy < 3) { toast('能量不足', '答对题目或击倒小怪可以充能', 1.2); return; }
@@ -1352,12 +1365,15 @@ function enterCorner() {
   b.corner = true;
   b.puzzleReady = true;
   b.shootT = 999;
+  b.cine = CINE_T;
+  b.line = BOSS_LINES[clamp(BOSS_LAYERS - b.layers, 0, BOSS_LINES.length - 1)];
   for (const bl of W.bolts) if (bl.foe) bl.dead = true;   // 钟声一响，场上没有即时威胁
   W.floats.length = 0;                                     // 回合内的呐喊浮字不带进角落
+  S.combo = 0; S.comboT = 0;                               // 连击数也不带进剧情
   SFX.bell();
   ring(b.x, b.y, '#a992d4', 30, 260, 0.7);
   burst(b.x, b.y, 18, '#cbb3f5', 260);
-  toast('幽灵回去睡觉了', '答题时间它不攻击 · 答对一题消一层护盾', 3.2);
+  toast('钟声 · 幽灵喊停了', '这段时间它不会攻击你', 2.6);
   syncQuizBtn();
 }
 
@@ -1366,6 +1382,7 @@ function leaveCorner() {
   if (!b || !b.corner) return;
   b.corner = false;
   b.puzzleReady = false;
+  b.breach = 0; b.cine = 0; b.line = '';
   b.round++;
   b.shootT = 1.2;
   SFX.bell();
@@ -1375,22 +1392,24 @@ function leaveCorner() {
   syncQuizBtn();
 }
 
-/* 屏幕上的「答题」按钮：只在 BOSS 关、回合内、还有护盾时出现 */
+/* 剧情台词期间的「答题」按钮：跳过台词直接进题，不按也会自动出题 */
 function syncQuizBtn() {
   const el = $('bQuiz');
   if (!el) return;
   const b = W.boss;
-  const show = S.scene === 'boss' && !!b && !b.dead && !b.corner && b.layers > 0 && !S.paused;
+  const show = S.scene === 'boss' && !!b && b.corner && b.cine > 0 && !S.paused;
   el.classList.toggle('hidden', !show);
   el.dataset.layers = b ? b.layers : 0;
 }
 
-function pressQuiz() {
+function skipCine() {
   const b = W.boss;
-  if (S.scene !== 'boss' || !b || b.dead || b.corner || b.layers <= 0 || S.paused) return;
-  enterCorner();          // 按答题按钮 → 幽灵睡觉、弹幕清空、不再攻击
-  openBossPuzzle();       // 直接进知识题，不用再点一次
+  if (!b || !b.corner || b.cine <= 0) return;
+  b.cine = 0;
+  syncQuizBtn();
+  if (b.puzzleReady && !S.paused) openBossPuzzle();
 }
+function pressQuiz() { skipCine(); }
 
 function openBossPuzzle() {
   const b = W.boss;
@@ -1407,8 +1426,8 @@ function openBossPuzzle() {
     leaveCorner();                             // 答对 = 布局完成，回场执行
     ring(b.x, b.y, '#ffd479', 30, 210, 0.6);
     burst(b.x, b.y, 14, '#ffe9b0', 260);
-    if (b.layers === 0) toast('护盾全清！', '伤害 ×3 · 现在打它最疼', 2.6);
-    else toast('消掉一层护盾', '还剩 ' + b.layers + ' 层 · 伤害 ×' + shieldMul(b).toFixed(1), 2.6);
+    if (b.layers === 0) toast('护甲全清！', '伤害 ×3 · 现在打它最疼', 2.6);
+    else toast('消掉一层护甲', '还剩 ' + b.layers + ' 层 · 伤害 ×' + shieldMul(b).toFixed(1), 2.6);
   });
 }
 
@@ -1434,8 +1453,15 @@ function updateBoss(dt) {
   }
 
   if (b.corner) {
-    // 角落休息：BOSS 回窝睡觉，不追、不发弹、不倒计时；玩家可自由走动观察
+    // 角落休息：BOSS 回窝睡觉，不追、不发弹、不倒计时
     b.y = lerp(b.y, b.baseY - 46, Math.min(1, dt * 2.2));
+    if (b.cine > 0) {
+      b.cine -= dt;
+      if (b.cine <= 0) {
+        b.cine = 0; syncQuizBtn();
+        if (b.puzzleReady && !S.paused) openBossPuzzle();   // 台词说完自动出题
+      }
+    }
     return;
   }
 
@@ -1463,6 +1489,7 @@ function updateBoss(dt) {
 /* ---------------- 主更新 ---------------- */
 function updateWorld(dt) {
   stickWatchdog();
+  if (W.boss && W.boss.cine > 0) { updateBoss(dt); return; }   // 剧情台词：世界定格
   if (P.dead) { P.vy += GRAV * dt; moveBody(P, dt); updateFX(dt); updateCamera(dt); return; }
   updatePlayer(dt);
   updateEnemies(dt);
@@ -2265,6 +2292,33 @@ function drawBossSleepEyes(X, w, H, img) {
   X.restore();
 }
 
+/* 剧情台词气泡：逐字显示，说完自动出题；点任意处可跳过 */
+function drawBossCine(b, px, py) {
+  const prog = clamp(1 - b.cine / CINE_T, 0, 1);
+  const n = Math.min(b.line.length, Math.ceil(prog * b.line.length * 1.35));
+  const shown = b.line.slice(0, n);
+  const w = 262, h = 96;
+  const x = clamp(px - 330, 20, VW - w - 20), y = py - 74;
+  X.fillStyle = 'rgba(30,14,46,0.94)';
+  rrect(x, y, w, h, 14); X.fill();
+  X.beginPath();
+  X.moveTo(x + w - 6, y + h * 0.54);
+  X.lineTo(x + w + 18, y + h * 0.63);
+  X.lineTo(x + w - 6, y + h * 0.72);
+  X.closePath(); X.fill();
+  X.strokeStyle = '#ffd479'; X.lineWidth = 2;
+  rrect(x, y, w, h, 14); X.stroke();
+  X.fillStyle = '#cbb3f5';
+  X.font = '600 11px "PingFang SC",sans-serif';
+  X.fillText('小数点幽灵', x + 16, y + 22);
+  X.fillStyle = '#ffe9fa';
+  X.font = '600 15px "PingFang SC",sans-serif';
+  X.fillText(shown, x + 16, y + 50);
+  X.fillStyle = 'rgba(203,179,245,0.72)';
+  X.font = '400 10.5px "PingFang SC",sans-serif';
+  X.fillText('点任意处 / 按「答题」跳过', x + 16, y + h - 14);
+}
+
 function drawBoss() {
   const b = W.boss;
   if (!b) return;
@@ -2373,34 +2427,43 @@ function drawBoss() {
   const sw = 214, sx = px - sw / 2, sy = py - 185;   // 上移给头顶「z z z」留空间
   X.textAlign = 'center';
   X.fillStyle = 'rgba(30,14,46,0.84)';
-  rrect(sx, sy, sw, 32, 15); X.fill();
+  rrect(sx, sy, sw, 46, 15); X.fill();
   if (b.corner) {
     // 角落才允许出现文字：教学、布局、怎么破盾
     X.strokeStyle = 'rgba(255,212,121,0.95)';
     X.lineWidth = 2;
-    rrect(sx, sy, sw, 38, 15); X.stroke();
+    rrect(sx, sy, sw, 46, 15); X.stroke();
     X.fillStyle = '#ffd479';
     X.font = '600 13px "PingFang SC",sans-serif';
-    X.fillText('★ 角落 · 点这里布局', px, sy + 15);
+    X.fillText(b.cine > 0 ? '★ 破甲剧情 · 台词中' : '★ 角落 · 点这里布局', px, sy + 15);
     X.fillStyle = '#ffe9b0';
     X.font = '400 10.5px "PingFang SC",sans-serif';
-    X.fillText('答对一题消一层护盾，不倒计时', px, sy + 30);
+    X.fillText('答对一题掉一层护甲，不倒计时', px, sy + 30);
+    X.fillStyle = '#ffd479';
+    rrect(sx + 14, sy + 37, sw - 28, 4, 2); X.fill();
   } else {
-    // 回合内只有状态信息：护盾格数 + 当前伤害倍率
+    // 回合内只有状态信息：护甲格数、伤害倍率、破甲进度
     const clear = b.layers === 0;
     X.strokeStyle = clear ? 'rgba(255,212,121,0.9)' : 'rgba(143,122,184,0.9)';
     X.lineWidth = 1.4;
-    rrect(sx, sy, sw, 32, 15); X.stroke();
+    rrect(sx, sy, sw, 46, 15); X.stroke();
     X.fillStyle = clear ? '#ffd479' : '#cbb3f5';
     X.font = '600 13px "PingFang SC",sans-serif';
-    X.fillText(clear ? '护盾全清 · 伤害 ×' + shieldMul(b).toFixed(1)
-      : '护盾 ' + b.layers + '/' + BOSS_LAYERS + ' · 伤害 ×' + shieldMul(b).toFixed(1), px, sy + 15);
+    X.fillText(clear ? '护甲全清 · 伤害 ×' + shieldMul(b).toFixed(1)
+      : '护甲 ' + b.layers + '/' + BOSS_LAYERS + ' · 伤害 ×' + shieldMul(b).toFixed(1), px, sy + 15);
     for (let i = 0; i < BOSS_LAYERS; i++) {
       X.fillStyle = i < b.layers ? '#cbb3f5' : 'rgba(143,122,184,0.22)';
       rrect(sx + 14 + i * 48, sy + 24, 42, 4, 2); X.fill();
     }
+    X.fillStyle = 'rgba(255,212,121,0.20)';
+    rrect(sx + 14, sy + 35, sw - 28, 5, 2.5); X.fill();
+    if (!clear) {
+      X.fillStyle = '#ffd479';
+      rrect(sx + 14, sy + 35, (sw - 28) * clamp(b.breach / BREACH, 0, 1), 5, 2.5); X.fill();
+    }
   }
   X.textAlign = 'left';
+  if (b.cine > 0) drawBossCine(b, px, py);
   X.restore();
 }
 
@@ -2887,6 +2950,7 @@ function handleTap(x, y) {
       }
     }
     const b = W.boss;
+    if (b && b.cine > 0) { skipCine(); return; }
     if (b && b.corner && b.puzzleReady) {
       const bx = b.x - S.cam, by = b.y - 185;
       if (x > bx - 110 && x < bx + 110 && y > by - 12 && y < by + 48) {
