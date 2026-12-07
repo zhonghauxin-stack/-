@@ -60,6 +60,12 @@ body:has(#knob.on) #zoneleft::before{border-color:rgba(255,214,244,.66)}
 #bAtk{right:26px;bottom:calc(env(safe-area-inset-bottom) + 74px);width:92px;height:92px;font-size:23px}
 #bUlt{right:44px;bottom:calc(env(safe-area-inset-bottom) + 182px);width:64px;height:64px;font-size:24px;color:#ffd479;
   border-color:rgba(255,212,121,.5)}
+#bQuiz{right:138px;bottom:calc(env(safe-area-inset-bottom) + 200px);width:78px;height:78px;font-size:18px;
+  color:#ffd479;border-color:rgba(255,212,121,.75);
+  background:radial-gradient(circle at 34% 28%,rgba(255,224,150,.30),rgba(150,100,50,.30))}
+#bQuiz::after{content:attr(data-layers);position:absolute;top:-4px;right:-4px;width:24px;height:24px;
+  border-radius:50%;background:#ffd479;color:#2a1440;font-size:13px;font-weight:700;
+  display:grid;place-items:center;border:2px solid rgba(42,20,64,.8)}
 
 /* ---------- 答题卡 ---------- */
 #card{position:fixed;inset:0;z-index:30;display:grid;place-items:center;
@@ -171,6 +177,7 @@ body:has(#knob.on) #zoneleft::before{border-color:rgba(255,214,244,.66)}
   #bJump{width:66px;height:66px;right:112px;bottom:calc(env(safe-area-inset-bottom) + 18px)}
   #bAtk{width:80px;height:80px;font-size:21px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 62px)}
   #bUlt{width:56px;height:56px;font-size:21px;right:34px;bottom:calc(env(safe-area-inset-bottom) + 150px)}
+  #bQuiz{width:62px;height:62px;font-size:15px;right:104px;bottom:calc(env(safe-area-inset-bottom) + 160px)}
 }
 
 </style>
@@ -187,6 +194,7 @@ body:has(#knob.on) #zoneleft::before{border-color:rgba(255,214,244,.66)}
   <button class="gbtn" id="bJump" data-k="jump">跳</button>
   <button class="gbtn big" id="bAtk" data-k="atk">攻</button>
   <button class="gbtn ult" id="bUlt" data-k="ult">★</button>
+  <button class="gbtn quiz hidden" id="bQuiz" data-k="quiz">答题</button>
 </div>
 
 <div id="card" class="hidden"></div>
@@ -360,6 +368,7 @@ function bindBtn(id, fn) {
 bindBtn('bJump', () => { IN.jumpQ = true; });
 bindBtn('bAtk', () => { IN.atkQ = true; });
 bindBtn('bUlt', () => { IN.ultQ = true; });
+bindBtn('bQuiz', pressQuiz);
 
 window.addEventListener('keydown', e => {
   if (e.repeat) return;
@@ -369,6 +378,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') IN.jumpQ = true;
   if (e.code === 'KeyJ' || e.code === 'KeyZ') IN.atkQ = true;
   if (e.code === 'KeyK' || e.code === 'KeyX') IN.ultQ = true;
+  if (e.code === 'KeyQ' || e.code === 'KeyE') pressQuiz();
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowRight' || e.code === 'KeyD') IN.ax = 0;
@@ -438,6 +448,7 @@ function setScene(s) {
     IN.ax = 0; knob.classList.remove('on'); S.cam = 0;
     closeCard();
   }
+  syncQuizBtn();
 }
 
 function toast(text, sub, dur) {
@@ -603,6 +614,9 @@ const QBANK = {
   ]
 };
 
+const BOSS_LAYERS = 4;             // 护盾层数，答对一题消一层
+function shieldMul(b) { return 1 + (BOSS_LAYERS - b.layers) * 0.5; }   // 1x → 3x
+
 const QDECK = {};                  // 每种题型一副洗好的牌，抽完再洗
 let LAST_LEVEL_Q = {};             // 记录每关上次的第一题，避免连着重玩撞题
 function shuffled(arr) {
@@ -688,9 +702,9 @@ function loadBoss() {
   W.gateNear = null;
   W.boss = {
     x: 760, y: 330, baseY: 330, hp: 400, max: 400,
-    t: 0, shield: true, vuln: 0,
+    t: 0, shield: true, layers: BOSS_LAYERS,
     // 拳击回合模型：round=回合内(只打不思考) / corner=角落休息(知识出现)
-    corner: false, charge: 0, round: 1,
+    corner: false, round: 1,
     phase: 0, flash: 0, shootT: 2.2, immuneT: 0, puzzleReady: false, dead: false, deathT: 0
   };
   rebuildSolids();
@@ -702,7 +716,7 @@ function loadBoss() {
   W.items = []; W.bricks = [];
   S.cam = 0; S.combo = 0; S.comboT = 0;
   setScene('boss');
-  toast('先答题，才能打', '护盾亮起后自己按 ★ 开题，答对破盾', 3.8);
+  toast('回答问题可以清除护盾', '按「答题」幽灵就睡觉不攻击 · 4 层护盾答对一题消一层', 5.0);
   SFX.boss();
 }
 
@@ -857,28 +871,19 @@ function damageEnemy(e, dmg, dir) {
 
 function damageBoss(dmg) {
   const b = W.boss;
-  if (b.dead) return;
-  if (b.shield) {
-    if (b.corner) return;               // 角落休息：BOSS 睡觉，打不到
-    // 回合内只给「呐喊」层反馈：数字、震屏、护盾蓄能，绝不讲战术
-    b.charge = clamp(b.charge + dmg / 100, 0, 1);
-    if (b.immuneT <= 0) {
-      floatText(b.x, b.y - 90, '+' + dmg, '#a992d4', 17);
-      burst(b.x, b.y, 6, '#8f7ab8', 160);
-      b.immuneT = 0.7;
-    }
-    S.shake = Math.max(S.shake, 4);
-    if (b.charge >= 1) enterCorner();   // 打满一回合 → 钟声，进入角落
-    return;
-  }
-  b.hp -= dmg;
+  if (b.dead || b.corner) return;       // 角落休息：BOSS 睡觉，打不到
+  // 答对越多、护盾剩得越少，同样的攻击造成的伤害越重（1x → 3x）
+  const mul = shieldMul(b);
+  const real = Math.round(dmg * mul);
+  b.hp -= real;
   b.flash = 1;
   S.combo++; S.comboT = 1.6;
   S.hitstop = 0.06;
   S.shake = Math.max(S.shake, 9);
   SFX.hit();
   burst(b.x + rnd(-30, 30), b.y + rnd(-30, 30), 10, '#ffd479', 300);
-  floatText(b.x + rnd(-20, 20), b.y - 40, '-' + dmg, '#ffd479', 20);
+  floatText(b.x + rnd(-20, 20), b.y - 40, '-' + real, '#ffd479', 20);
+  if (mul > 1) floatText(b.x + rnd(-24, 24), b.y - 68, '×' + mul.toFixed(1), '#ffe9b0', 15);
   if (b.hp <= 0) {
     b.hp = 0; b.dead = true; b.deathT = 1.6;
     S.hitstop = 0.22; S.shake = 22;
@@ -907,7 +912,7 @@ function useUltimate() {
     if (e.dead) continue;
     if (Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < 360) damageEnemy(e, 55, Math.sign(e.x - cx) || 1);
   }
-  if (W.boss && !W.boss.dead && !W.boss.shield) damageBoss(60);
+  if (W.boss && !W.boss.dead && !W.boss.corner) damageBoss(60);
   for (const b of W.bolts) if (b.foe) b.dead = true;
 }
 
@@ -1346,14 +1351,14 @@ function enterCorner() {
   if (!b || b.corner || b.dead) return;
   b.corner = true;
   b.puzzleReady = true;
-  b.charge = 1;
   b.shootT = 999;
   for (const bl of W.bolts) if (bl.foe) bl.dead = true;   // 钟声一响，场上没有即时威胁
   W.floats.length = 0;                                     // 回合内的呐喊浮字不带进角落
   SFX.bell();
   ring(b.x, b.y, '#a992d4', 30, 260, 0.7);
   burst(b.x, b.y, 18, '#cbb3f5', 260);
-  toast('回合结束 · 幽灵回去睡觉了', '角落里想清楚怎么破盾，点徽标或按 ★ 布局', 3.2);
+  toast('幽灵回去睡觉了', '答题时间它不攻击 · 答对一题消一层护盾', 3.2);
+  syncQuizBtn();
 }
 
 function leaveCorner() {
@@ -1361,29 +1366,49 @@ function leaveCorner() {
   if (!b || !b.corner) return;
   b.corner = false;
   b.puzzleReady = false;
-  b.charge = 0;
   b.round++;
   b.shootT = 1.2;
   SFX.bell();
   S.flash = 0.45; S.flashColor = '#ffd479';
   S.shake = 16;
   for (let i = 0; i < 3; i++) ring(b.x, b.y, '#ffd479', 24 + i * 26, 200 + i * 60, 0.6 + i * 0.1);
+  syncQuizBtn();
+}
+
+/* 屏幕上的「答题」按钮：只在 BOSS 关、回合内、还有护盾时出现 */
+function syncQuizBtn() {
+  const el = $('bQuiz');
+  if (!el) return;
+  const b = W.boss;
+  const show = S.scene === 'boss' && !!b && !b.dead && !b.corner && b.layers > 0 && !S.paused;
+  el.classList.toggle('hidden', !show);
+  el.dataset.layers = b ? b.layers : 0;
+}
+
+function pressQuiz() {
+  const b = W.boss;
+  if (S.scene !== 'boss' || !b || b.dead || b.corner || b.layers <= 0 || S.paused) return;
+  enterCorner();          // 按答题按钮 → 幽灵睡觉、弹幕清空、不再攻击
+  openBossPuzzle();       // 直接进知识题，不用再点一次
 }
 
 function openBossPuzzle() {
   const b = W.boss;
   // 硬封印：知识点只出现在角落（非战斗时间），回合内任何入口都打不开
-  if (!b || !b.corner || !b.shield || !b.puzzleReady || S.paused) return;
+  if (!b || !b.corner || b.layers <= 0 || !b.puzzleReady || S.paused) return;
   b.puzzleReady = false;
   const pz = Object.assign({}, drawQuestion('boss'), {
     canSkip: true,
     onSkip: () => { b.puzzleReady = true; }   // 还想再想想，就留在角落，不倒计时
   });
   openDecimal(pz, () => {
-    b.shield = false;
-    b.vuln = 6.5;
-    leaveCorner();                            // 答对 = 布局完成，回场执行
-    toast('护盾破了！', '趁现在打它', 1.8);
+    b.layers = Math.max(0, b.layers - 1);      // 答对一题 → 消一层护盾
+    b.shield = b.layers > 0;
+    leaveCorner();                             // 答对 = 布局完成，回场执行
+    ring(b.x, b.y, '#ffd479', 30, 210, 0.6);
+    burst(b.x, b.y, 14, '#ffe9b0', 260);
+    if (b.layers === 0) toast('护盾全清！', '伤害 ×3 · 现在打它最疼', 2.6);
+    else toast('消掉一层护盾', '还剩 ' + b.layers + ' 层 · 伤害 ×' + shieldMul(b).toFixed(1), 2.6);
   });
 }
 
@@ -1391,6 +1416,7 @@ function openBossPuzzle() {
 function updateBoss(dt) {
   const b = W.boss;
   if (!b) return;
+  syncQuizBtn();
   b.t += dt;
   if (b.flash > 0) b.flash -= dt * 4;
   if (b.immuneT > 0) b.immuneT -= dt;
@@ -1417,17 +1443,6 @@ function updateBoss(dt) {
   const wantX = clamp(cx + 300, 420, W.width - 180);
   b.x = lerp(b.x, wantX, Math.min(1, dt * 0.9));
   b.y = b.baseY + Math.sin(b.t * 1.25) * 22;
-
-  if (!b.shield) {
-    b.vuln -= dt;
-    if (b.vuln <= 0) {
-      b.shield = true;               // 新回合开始，重新蓄能
-      b.corner = false;
-      b.puzzleReady = false;
-      b.charge = 0;
-      ring(b.x, b.y, '#8f7ab8', 20, 220, 0.6);
-    }
-  }
 
   // 发射弹幕
   b.shootT -= dt;
@@ -2316,21 +2331,20 @@ function drawBoss() {
     X.globalAlpha = 1;
   }
 
-  // 护盾
-  if (b.shield) {
-    if (b.corner) {
-      X.strokeStyle = 'rgba(143,122,184,0.38)';
-      X.lineWidth = 2;
-      X.setLineDash([6, 10]);
-      X.beginPath(); X.arc(px, py - 4, 106, 0, TAU); X.stroke();
-      X.setLineDash([]);
-    } else {
-      X.strokeStyle = 'rgba(143,122,184,0.85)';
+  // 护盾：剩余层数画成同心环，答对一题少一圈
+  if (b.layers > 0) {
+    for (let i = 0; i < b.layers; i++) {
+      X.strokeStyle = b.corner ? 'rgba(143,122,184,0.30)'
+        : 'rgba(143,122,184,' + (0.82 - i * 0.12).toFixed(2) + ')';
       X.lineWidth = 3;
-      X.beginPath(); X.arc(px, py - 4, 106, 0, TAU); X.stroke();
-      X.strokeStyle = 'rgba(143,122,184,0.32)';
+      if (b.corner) X.setLineDash([6, 10]);
+      X.beginPath(); X.arc(px, py - 4, 96 + i * 10, 0, TAU); X.stroke();
+      if (b.corner) X.setLineDash([]);
+    }
+    if (!b.corner) {
+      X.strokeStyle = 'rgba(143,122,184,0.20)';
       X.lineWidth = 10;
-      X.beginPath(); X.arc(px, py - 4, 113, 0, TAU); X.stroke();
+      X.beginPath(); X.arc(px, py - 4, 133, 0, TAU); X.stroke();
     }
   } else {
     X.strokeStyle = 'rgba(255,212,121,0.9)';
@@ -2370,31 +2384,21 @@ function drawBoss() {
     X.fillText('★ 角落 · 点这里布局', px, sy + 15);
     X.fillStyle = '#ffe9b0';
     X.font = '400 10.5px "PingFang SC",sans-serif';
-    X.fillText('想清楚再答，不倒计时', px, sy + 30);
-  } else if (b.shield) {
-    // 回合内只有「呐喊」层：状态标签 + 蓄能条，不出现题干或战术指令
-    X.strokeStyle = 'rgba(143,122,184,0.9)';
-    X.lineWidth = 1.4;
-    rrect(sx, sy, sw, 32, 15); X.stroke();
-    X.fillStyle = '#cbb3f5';
-    X.font = '600 13px "PingFang SC",sans-serif';
-    X.fillText('第 ' + b.round + ' 回合 · 护盾蓄能', px, sy + 15);
-    X.fillStyle = 'rgba(143,122,184,0.22)';
-    rrect(sx + 14, sy + 24, sw - 28, 3, 1.5); X.fill();
-    X.fillStyle = '#cbb3f5';
-    rrect(sx + 14, sy + 24, (sw - 28) * clamp(b.charge || 0, 0, 1), 3, 1.5); X.fill();
+    X.fillText('答对一题消一层护盾，不倒计时', px, sy + 30);
   } else {
-    X.strokeStyle = 'rgba(255,212,121,0.9)';
+    // 回合内只有状态信息：护盾格数 + 当前伤害倍率
+    const clear = b.layers === 0;
+    X.strokeStyle = clear ? 'rgba(255,212,121,0.9)' : 'rgba(143,122,184,0.9)';
     X.lineWidth = 1.4;
     rrect(sx, sy, sw, 32, 15); X.stroke();
-    X.fillStyle = '#ffd479';
+    X.fillStyle = clear ? '#ffd479' : '#cbb3f5';
     X.font = '600 13px "PingFang SC",sans-serif';
-    X.fillText('护盾破了 · 快打！', px, sy + 16);
-    const rr = clamp(b.vuln / 6.5, 0, 1);
-    X.fillStyle = 'rgba(255,212,121,0.22)';
-    rrect(sx + 14, sy + 24, sw - 28, 3, 1.5); X.fill();
-    X.fillStyle = '#ffd479';
-    rrect(sx + 14, sy + 24, (sw - 28) * rr, 3, 1.5); X.fill();
+    X.fillText(clear ? '护盾全清 · 伤害 ×' + shieldMul(b).toFixed(1)
+      : '护盾 ' + b.layers + '/' + BOSS_LAYERS + ' · 伤害 ×' + shieldMul(b).toFixed(1), px, sy + 15);
+    for (let i = 0; i < BOSS_LAYERS; i++) {
+      X.fillStyle = i < b.layers ? '#cbb3f5' : 'rgba(143,122,184,0.22)';
+      rrect(sx + 14 + i * 48, sy + 24, 42, 4, 2); X.fill();
+    }
   }
   X.textAlign = 'left';
   X.restore();
