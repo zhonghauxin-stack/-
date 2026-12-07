@@ -474,6 +474,7 @@ const W = {
   plats: [], solids: [], gates: [],
   enemies: [], bolts: [], parts: [], floats: [],
   width: 2400, boss: null, isBoss: false, items: [], bricks: [],
+  mobTalk: null, mobAsked: false, mobLamp: null,   // 怪物提问的一次性剧情 / 答对点亮的灯
   spawn: { x: 120, y: 414 }
 };
 
@@ -602,6 +603,19 @@ const QBANK = {
     { q: '海妖又报了一次价格。', say: 'Two point four dollars.', options: ['2.04', '2.4', '4.2'], correct: 1, tip: 'point 后面只念了一个数字，想想它占的是哪一位。' },
     { q: '注意听，中间有个零。', say: 'Five point zero six.', options: ['5.6', '5.06', '0.56'], correct: 1, tip: 'zero 出现时，记得给它留出一个数位。' }
   ],
+  // 怪物提问专用：题目就长在怪的设定上（奇 / 偶），hint 只给方法不给结果
+  parity: [
+    { q: '下面哪一组数，全是「奇」字怪那一类？', options: ['12、18、24', '7、13、29', '5、10、15'], correct: 1,
+      tip: '两个两个分，总会多出一个的就是那一类。' },
+    { q: '下面哪一组数，全是「偶」字怪那一类？', options: ['6、14、20', '3、9、15', '11、16、23'], correct: 0,
+      tip: '两个两个正好分完，一个都不剩。' },
+    { q: '斗篷怪要打两下才碎，下面哪个数和它同类？', options: ['17', '24', '31'], correct: 1,
+      tip: '想想哪个数能两个两个分完。' },
+    { q: '一击就碎的奇字怪，下面哪个数和它同类？', options: ['18', '27', '40'], correct: 1,
+      tip: '两个两个分会多出一个的那个。' },
+    { q: '地上留下 9 枚金币，两个两个分会怎样？', options: ['正好分完', '多出 1 枚', '多出 2 枚'], correct: 1,
+      tip: '先两个两个往外拿，看最后还剩几枚。' }
+  ],
   boss: [
     // BOSS 幽灵题的题干没有具体数值，label 是题目条件，必须显示；
     // 知识门 decimal 题题干已给足信息，label 就是答案，绝不显示（见 openDecimal）
@@ -624,6 +638,14 @@ const BOSS_LINES = [
   '最后一层了，答对我就没护甲啦'
 ];
 function shieldMul(b) { return 1 + (BOSS_LAYERS - b.layers) * 0.5; }   // 1x → 3x
+
+/* 怪物提问：谁开口 / 何时开口 / 答对改变什么
+   这里的组合是「奇偶怪 + 清完怪（非战斗时间）+ 点亮奇偶灯」 */
+const MOB_CINE_T = 2.0;
+const MOB_LINES = {
+  '奇': '我们奇字怪一击就碎，你分得清吗？',
+  '偶': '我们偶字怪要打两下，答对灯就亮'
+};
 
 const QDECK = {};                  // 每种题型一副洗好的牌，抽完再洗
 let LAST_LEVEL_Q = {};             // 记录每关上次的第一题，避免连着重玩撞题
@@ -660,6 +682,7 @@ function loadLevel(i) {
   W.floats = [];
   W.gateNear = null;
   W.items = [];
+  W.mobTalk = null; W.mobAsked = false; W.mobLamp = null;
   // 马里奥式问号金砖：硬实体、可站可顶，顶过才弹出文具盒
   W.bricks = L.caseAt ? [{
     x: L.caseAt - 24, y: 352, w: 48, h: 38,
@@ -722,6 +745,7 @@ function loadBoss() {
   P.mounted = S.mountUnlocked; P.mountCd = 0;
   P.hasRanged = true; P.pending = null;
   W.items = []; W.bricks = [];
+  W.mobTalk = null; W.mobAsked = false; W.mobLamp = null;
   S.cam = 0; S.combo = 0; S.comboT = 0;
   setScene('boss');
   toast('小数点幽灵有 4 层护甲', '打满破甲槽它会喊停，答对一题掉一层护甲', 4.6);
@@ -877,6 +901,66 @@ function damageEnemy(e, dmg, dir) {
   }
 }
 
+/* ---------------- 怪物提问：清完怪，最后一只留下来开口 ---------------- */
+function startMobTalk(e) {
+  if (W.isBoss || W.mobAsked || S.levelDone || S.scene !== 'play') return;
+  W.mobAsked = true;
+  // 战斗彻底结束：清弹幕、清浮字，进入非战斗时间
+  for (const bl of W.bolts) bl.dead = true;
+  W.floats.length = 0;
+  S.combo = 0; S.comboT = 0;
+  const isSlime = e.type === 'slime';
+  const y = isSlime ? 470 - 44 : clamp(e.y, 210, 380);
+  W.mobTalk = {
+    x: e.x + e.w / 2, y,
+    w: isSlime ? 52 : 46, h: isSlime ? 44 : 54,
+    type: e.type, mark: e.mark,
+    cine: MOB_CINE_T, line: MOB_LINES[e.mark] || MOB_LINES['奇'],
+    q: Object.assign(drawQuestion('parity'), { tag: '怪 物 提 问 · 选一选' }), phase: 'cine'
+  };
+  // 暗灯先立在那儿，答对才亮 —— 答对让世界发生看得见的变化
+  W.mobLamp = { x: W.mobTalk.x, mark: e.mark, lit: false };
+  SFX.bell();
+  ring(W.mobTalk.x, y + 20, '#ffd479', 12, 110, 0.6);
+  burst(W.mobTalk.x, y + 20, 14, '#ffe9b0', 220);
+  toast('怪都清完啦', '最后一只还有话要说', 2.4);
+}
+
+function updateMobCine(dt) {
+  const m = W.mobTalk;
+  if (!m || m.phase !== 'cine') return;
+  m.cine -= dt;
+  if (m.cine <= 0) { m.cine = 0; skipMobCine(); }
+}
+
+function openMobQuestion() {
+  const m = W.mobTalk;
+  if (!m || S.paused || m.phase === 'asked') return;
+  m.phase = 'asked';
+  openChoice(m.q, finishMobTalk);
+}
+
+function skipMobCine() {
+  const m = W.mobTalk;
+  if (!m || m.phase !== 'cine') return;
+  m.cine = 0; m.phase = 'quiz';
+  if (!S.paused) openMobQuestion();
+}
+
+function finishMobTalk() {
+  const m = W.mobTalk;
+  if (!m) return;
+  const x = m.x, y = m.y;
+  gainCoins(9, x, y - 30);
+  P.energy = Math.min(3, P.energy + 1);
+  ring(x, y + 20, '#ffd479', 12, 190, 0.7);
+  burst(x, y + 20, 30, '#ffe9b0', 320);
+  if (W.mobLamp) W.mobLamp.lit = true;
+  W.mobTalk = null;
+  SFX.win();
+  toast('奇偶灯亮了！', '答对了，这盏「' + m.mark + '」字灯归你啦', 2.8);
+}
+
 function damageBoss(dmg) {
   const b = W.boss;
   if (b.dead || b.corner) return;       // 角落休息：BOSS 睡觉，打不到
@@ -907,6 +991,7 @@ function damageBoss(dmg) {
 }
 
 function useUltimate() {
+  if (W.mobTalk) { if (W.mobTalk.phase === 'cine') skipMobCine(); return; }
   const cb = W.isBoss ? W.boss : null;
   if (cb && cb.corner) {                // 角落里 ★ 只用来跳过台词或打开布局
     if (cb.cine > 0) skipCine();
@@ -1125,7 +1210,10 @@ function updateEnemies(dt) {
       hurtPlayer(e.type === 'ghost' ? 9 : 8, e.x + e.w / 2);
     }
   }
+  const lastDead = W.enemies.find(e => e.dead);
   W.enemies = W.enemies.filter(e => !e.dead || false);
+  // 最后一只倒下 = 战斗结束，这时才轮到知识登场
+  if (W.enemies.length === 0 && lastDead && !W.mobAsked) startMobTalk(lastDead);
 }
 
 /* ---------------- 更新：子弹 ---------------- */
@@ -1490,6 +1578,7 @@ function updateBoss(dt) {
 function updateWorld(dt) {
   stickWatchdog();
   if (W.boss && W.boss.cine > 0) { updateBoss(dt); return; }   // 剧情台词：世界定格
+  if (W.mobTalk) { updateMobCine(dt); return; }               // 怪物开口：非战斗时间，世界定格
   if (P.dead) { P.vy += GRAV * dt; moveBody(P, dt); updateFX(dt); updateCamera(dt); return; }
   updatePlayer(dt);
   updateEnemies(dt);
@@ -2319,6 +2408,106 @@ function drawBossCine(b, px, py) {
   X.fillText('点任意处 / 按「答题」跳过', x + 16, y + h - 14);
 }
 
+/* 怪物提问答对后点亮的那盏奇偶灯：暗态先立着，亮态是看得见的世界变化 */
+function drawMobLamp() {
+  const L = W.mobLamp;
+  if (!L) return;
+  const x = L.x - S.cam, gy = 470;
+  if (x < -110 || x > VW + 110) return;
+  X.save();
+  const pulse = 0.5 + 0.5 * Math.sin(S.time * 2.4);
+  X.strokeStyle = L.lit ? '#ffd479' : 'rgba(203,179,245,0.34)';
+  X.lineWidth = 4; X.lineCap = 'round';
+  X.beginPath(); X.moveTo(x, gy); X.lineTo(x, gy - 66); X.stroke();
+  if (L.lit) {
+    const g = X.createRadialGradient(x, gy - 86, 3, x, gy - 86, 72);
+    g.addColorStop(0, 'rgba(255,212,121,' + (0.32 + pulse * 0.16).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(255,212,121,0)');
+    X.fillStyle = g; X.beginPath(); X.arc(x, gy - 86, 72, 0, TAU); X.fill();
+    const g2 = X.createRadialGradient(0, 0, 4, 0, 0, 96);
+    g2.addColorStop(0, 'rgba(255,212,121,0.26)');
+    g2.addColorStop(1, 'rgba(255,212,121,0)');
+    X.save(); X.translate(x, gy); X.scale(1, 0.22);
+    X.fillStyle = g2; X.beginPath(); X.arc(0, 0, 96, 0, TAU); X.fill(); X.restore();
+  }
+  X.fillStyle = L.lit ? 'rgba(46,22,70,.96)' : 'rgba(30,18,46,.72)';
+  X.strokeStyle = L.lit ? '#ffd479' : 'rgba(203,179,245,.4)';
+  X.lineWidth = 2.5;
+  X.beginPath(); X.arc(x, gy - 86, 21, 0, TAU); X.fill(); X.stroke();
+  X.fillStyle = L.lit ? '#ffd479' : 'rgba(203,179,245,.45)';
+  X.font = '700 21px "PingFang SC","Microsoft YaHei",sans-serif';
+  X.textAlign = 'center'; X.textBaseline = 'middle';
+  X.fillText(L.mark, x, gy - 85);
+  X.textAlign = 'left'; X.textBaseline = 'alphabetic';
+  X.restore();
+}
+
+/* 怪物提问的剧情暂停：残影 + 逐字台词，说完自动出题 */
+function drawMobCine(m) {
+  const px = m.x - S.cam;
+  X.save();
+  X.fillStyle = 'rgba(14,8,28,0.40)';
+  X.fillRect(0, 0, VW, VH);
+  X.fillStyle = 'rgba(255,212,121,0.10)';
+  X.beginPath(); X.arc(px, m.y + 20, 170, 0, TAU); X.fill();
+
+  // 一圈暖光把残影从压暗的背景里托出来，让「谁在开口」一眼可见
+  const glow = X.createRadialGradient(px, m.y + m.h * 0.55, 4, px, m.y + m.h * 0.55, 86);
+  glow.addColorStop(0, 'rgba(255,212,121,0.30)');
+  glow.addColorStop(0.55, 'rgba(255,212,121,0.10)');
+  glow.addColorStop(1, 'rgba(255,212,121,0)');
+  X.fillStyle = glow;
+  X.beginPath(); X.arc(px, m.y + m.h * 0.55, 86, 0, TAU); X.fill();
+  X.strokeStyle = 'rgba(255,212,121,0.55)';
+  X.lineWidth = 1.5; X.setLineDash([5, 6]);
+  X.beginPath(); X.ellipse(px, m.y + m.h * 0.55, 56, 50, 0, 0, TAU); X.stroke();
+  X.setLineDash([]);
+
+  const ghost = {
+    x: m.x - m.w / 2, y: m.y, w: m.w, h: m.h,
+    t: S.time, vx: 0, flash: 0
+  };
+  X.globalAlpha = 0.88;
+  if (m.type === 'slime') drawSlime(ghost); else drawGhost(ghost);
+  X.globalAlpha = 1;
+  const cy = m.y + m.h * 0.66, odd = m.mark === '奇';
+  X.fillStyle = odd ? 'rgba(46,22,70,.95)' : 'rgba(255,255,255,.95)';
+  X.strokeStyle = odd ? '#ffd479' : '#7aa8d8';
+  X.lineWidth = 2;
+  X.beginPath(); X.arc(px, cy, 13, 0, TAU); X.fill(); X.stroke();
+  X.fillStyle = odd ? '#ffd479' : '#3a5a8c';
+  X.font = '600 16px "PingFang SC","Microsoft YaHei",sans-serif';
+  X.textAlign = 'center'; X.textBaseline = 'middle';
+  X.fillText(m.mark, px, cy + 1);
+  X.textAlign = 'left'; X.textBaseline = 'alphabetic';
+
+  const w = 320, h = 96;
+  const x = clamp(px - w / 2, 20, VW - w - 20), y = clamp(m.y - 112, 130, 330);
+  X.fillStyle = 'rgba(30,14,46,0.94)';
+  rrect(x, y, w, h, 14); X.fill();
+  X.beginPath();
+  X.moveTo(clamp(px - 10, x + 20, x + w - 30), y + h);
+  X.lineTo(clamp(px, x + 20, x + w - 20), y + h + 18);
+  X.lineTo(clamp(px + 10, x + 30, x + w - 20), y + h);
+  X.closePath(); X.fill();
+  X.strokeStyle = odd ? '#ffd479' : '#a8e6ff'; X.lineWidth = 2;
+  rrect(x, y, w, h, 14); X.stroke();
+  X.fillStyle = '#cbb3f5';
+  X.font = '600 11px "PingFang SC",sans-serif';
+  X.fillText('「' + m.mark + '」字怪的残影', x + 16, y + 22);
+  const prog = clamp(1 - m.cine / MOB_CINE_T, 0, 1);
+  const n = Math.min(m.line.length, Math.ceil(prog * m.line.length * 1.35));
+  X.fillStyle = '#ffe9fa';
+  X.font = '600 14px "PingFang SC",sans-serif';
+  X.fillText(m.line.slice(0, n), x + 16, y + 50);
+  if (m.phase === 'cine') {
+    X.fillStyle = 'rgba(203,179,245,0.72)';
+    X.font = '400 10.5px "PingFang SC",sans-serif';
+    X.fillText('点任意处跳过', x + 16, y + h - 14);
+  }
+  X.restore();
+}
+
 function drawBoss() {
   const b = W.boss;
   if (!b) return;
@@ -2686,6 +2875,7 @@ function drawPlay() {
 
   bg();
   drawGround();
+  drawMobLamp();
   drawBricks();
   for (const g of W.gates) drawGate(g);
 
@@ -2739,6 +2929,7 @@ function drawPlay() {
 
 
   if (S.cine) drawCine();
+  if (W.mobTalk) drawMobCine(W.mobTalk);
 
   X.restore();
 
@@ -2943,6 +3134,7 @@ function handleTap(x, y) {
     return;
   }
   if (S.scene === 'play' || S.scene === 'boss') {
+    if (W.mobTalk) { if (W.mobTalk.phase === 'cine') skipMobCine(); return; }
     const wx = x + S.cam;
     for (const g of W.gates) {
       if (!g.solved && Math.abs(wx - (g.x + 22)) < 74 && y > 170 && y < 480) {
@@ -2962,7 +3154,7 @@ function handleTap(x, y) {
 
 /* ---------------- 过关判定 ---------------- */
 function checkLevelClear() {
-  if (S.scene !== 'play' || S.levelDone) return;
+  if (S.scene !== 'play' || S.levelDone || W.mobTalk) return;
   const allSolved = W.gates.every(g => g.solved);
   if (allSolved && P.x > W.width - 220) {
     S.levelDone = true;
@@ -3194,7 +3386,7 @@ function openChoice(g, onWin) {
 
   $('card').innerHTML = `
     <div class="qc" id="qc">
-      <div class="qc-tag">知 识 门 · 选一选</div>
+      <div class="qc-tag">${g.tag || '知 识 门 · 选一选'}</div>
       <div class="qc-q">${g.q}</div>
       ${g.say ? `<div class="qc-say">「 ${g.say} 」</div>` : ''}
       <div class="copts">${opts}</div>
