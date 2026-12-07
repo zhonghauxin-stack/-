@@ -626,6 +626,26 @@
     .cat-block-title h3 { font-size: 20px; }
     .sub-grid { grid-template-columns: 1fr; }
   }
+
+  /* ===== 互动小游戏模块 ===== */
+  .nav-links a.nav-game { color: var(--gold); }
+  .game-card {
+    display: block; max-width: 480px; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    color: inherit; text-decoration: none;
+    transition: transform .25s, border-color .25s;
+  }
+  .game-card:hover { transform: translateY(-4px); border-color: var(--gold); }
+  .game-cover { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+  .game-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .game-play {
+    position: absolute; right: 12px; bottom: 12px;
+    background: var(--gold); color: #0a0a12;
+    font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 20px;
+  }
+  .game-card-body { padding: 16px 18px; }
+  .game-card-body h4 { margin: 0 0 6px; font-size: 16px; }
+  .game-card-body p { margin: 0; color: var(--text-dim); font-size: 12.5px; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -638,6 +658,7 @@
     <a href="#" onclick="openCategory('cat3d');return false">3D</a>
     <a href="#" onclick="openCategory('catillust');return false">插画</a>
     <a href="#" onclick="openCategory('catconcept');return false">概念</a>
+    <a href="pony-academy/" class="nav-game">小游戏</a>
   </div>
 </nav>
 
@@ -986,7 +1007,27 @@ function renderCatalog() {
         <div class="cat-rule"></div>
         ${cardsHTML}
       </div>`;
-  }).join('');
+  }).join('') + `
+      <div class="cat-block fade-up">
+        <div class="cat-block-head">
+          <div class="cat-block-title">
+            <h3>互动小游戏</h3>
+            <span class="cat-num">点开即玩</span>
+          </div>
+        </div>
+        <div class="cat-block-desc">小马魔法学院 · 小数峡谷 —— 给 4–5 年级孩子的 HTML5 横版学习游戏，手机横屏即玩</div>
+        <div class="cat-rule"></div>
+        <a class="game-card" href="pony-academy/">
+          <div class="game-cover">
+            <img src="pony-academy/cover.png" alt="小马魔法学院 · 小数峡谷" loading="lazy">
+            <span class="game-play">▶ 点开即玩</span>
+          </div>
+          <div class="game-card-body">
+            <h4>进入游戏</h4>
+            <p>马里奥式操作 · 问号金砖 · 奇 / 偶怪 · BOSS 角落布局</p>
+          </div>
+        </a>
+      </div>`;
   observeFadeUps();
 }
 
