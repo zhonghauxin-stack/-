@@ -220,8 +220,11 @@ const BG_CONTRAST = 0.8;
 // 间距放大 + 面板/缝线同时减弱，只留「这是墙」的暗示，不抢前景。
 // 墙裙改低饱和暖黄/米褐，跟概念图里远景奶油色墙面同色系；不再吃各组 ground 的蓝绿。
 // 只用色相协调，饱和度压在 20% 上下，避免抢角色与前景道具。
-const WAINSCOT = { y: 352, h: 118, pitch: 120, panelAlpha: 0.22, seam: 0.09,
+const WAINSCOT = { y: 352, h: 118, pitch: 120, panelAlpha: 0.22, seam: 0.09, k: 0.45,
   base: '#6b5f49', panel: '#8f8064', rail: 'rgba(214,190,140,0.55)' };
+// 场景概念图的视差：比墙裙慢、比天空快；0.07 时一关只挪 175px，几乎看不出位移。
+// 用「正向 + 水平镜像」交替平铺，左右边缘一定是同一侧，不用重出图也无缝。
+const BG_SCROLL = 0.22;
 // 知识门 = 知识库里立着的厚图书：首次进入视野时从上方落下，落地震起浅灰尘
 const DROP_T = 0.52, DROP_H = 300;
 const $ = id => document.getElementById(id);
@@ -1094,7 +1097,7 @@ const QBANK = {
     { kp:'搭一搭', mode:'推理', q:'底层 2 块并排，左边那块上再叠 1 块，从正面看是哪种？', options:['L 形 3 格','横 3 格','1 格'], correct:0, tip:'先画底层，再把多出来的那块往上放。' },
     { kp:'搭一搭', mode:'推理', q:'4 块小正方体摆成 2×2 的一层，从上面看是哪种？', options:['竖 3 格','田字 4 格','横 3 格'], correct:1, tip:'从上面看，一层里的每一块都能看见。' },
     { kp:'从不同方向看', mode:'推理', q:'竖着叠 3 块，从侧面看会和正面看？', options:['一样','完全不同','多一格'], correct:0, tip:'一列方块从哪个侧面看都是同一条竖线。' },
-    { kp:'还原视图', mode:'推理', q:'从上面看是「横 3 格」，这堆方块最少有几块？', options:['1 格','竖 3 格','横 3 格'], correct:2, tip:'俯视图里每一格底下至少得有一块。' }
+    { kp:'还原视图', mode:'推理', q:'从上面看是「横 3 格」，这堆方块的占地形状一定是？', options:['1 格','竖 3 格','横 3 格'], correct:2, tip:'俯视图画的就是占地，每一格底下至少有一块。' }
   ],
   viewFront: [
     { kp:'从不同方向看', mode:'推理', q:'同一堆方块，换一个方向看，看到的图形一定会变吗？', options:['一定变','不一定','一定不变'], correct:1, tip:'想想对称的摆法。' },
@@ -2679,11 +2682,18 @@ function bg() {
   // 本组的场景概念图：等比绘制（不变形）+ 慢速视差 + 压暗，替换掉通用远山
   const bimg = T.bgImg && SPR[T.bgImg];
   if (bimg) {
-    const off = -((S.cam * 0.07) % VW);
+    const period = VW * 2;
+    const off = -((S.cam * BG_SCROLL) % period);
     const dh = bimg.height * (VW / bimg.width);   // 720×405 → 960×540，等比
     X.save();
     X.globalAlpha = 0.86;
-    for (let x = off - VW; x <= VW + VW; x += VW) X.drawImage(bimg, x, 0, VW, dh);
+    for (let x = off - period; x <= period; x += period) {
+      X.drawImage(bimg, x, 0, VW, dh);                     // 正向
+      X.save();
+      X.translate(x + period, 0); X.scale(-1, 1);          // 反向：左边缘 = 正向图右边缘
+      X.drawImage(bimg, 0, 0, VW, dh);
+      X.restore();
+    }
     X.restore();
     X.fillStyle = 'rgba(10,20,28,0.18)';
     X.fillRect(0, 0, VW, 470);
@@ -2698,14 +2708,17 @@ function bg() {
     X.globalAlpha = 0.93;
     X.fillStyle = Ws.base;
     X.fillRect(0, Ws.y, VW, Ws.h);
+    // 板条按 cam 取模缓慢平移：近处的墙比远处的概念图快，视差层级才是对的。
+    // 底色/上下压条是水平色块，不跟着走，不会露出边界。
+    const woff = -((S.cam * Ws.k) % Ws.pitch);
     X.globalAlpha = Ws.panelAlpha;
     X.fillStyle = Ws.panel;
-    for (let bx = 0; bx < VW; bx += Ws.pitch) {
+    for (let bx = woff - Ws.pitch; bx < VW + Ws.pitch; bx += Ws.pitch) {
       X.fillRect(bx + 6, Ws.y + 6, Ws.pitch - 12, Ws.h - 12);
     }
     X.globalAlpha = 1;
     X.strokeStyle = 'rgba(0,0,0,' + Ws.seam + ')'; X.lineWidth = 1;
-    for (let bx = 0; bx <= VW; bx += Ws.pitch) {
+    for (let bx = woff - Ws.pitch; bx <= VW + Ws.pitch; bx += Ws.pitch) {
       X.beginPath(); X.moveTo(bx, Ws.y); X.lineTo(bx, Ws.y + Ws.h); X.stroke();
     }
     X.fillStyle = Ws.rail;
