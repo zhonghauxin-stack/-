@@ -570,6 +570,20 @@ function setScene(s) {
   syncQuizBtn();
 }
 
+/* UI 覆盖态（世界解谜 / 答题卡片 / 任务失败 / 过场 / 怪物提问）时摇杆热区不能吃点击。
+   #zoneleft 盖住屏幕左下 46%×76%，自己吞 pointerdown 又不转发给 canvas，
+   会把解谜槽 0、提示按钮、失败按钮左半的点击全部吞掉。
+   断言式回归直接调 clickWorldPuzzle 绕过了 DOM，测不出这一层。 */
+let UI_BLOCK = null;
+function syncUIBlockers() {
+  const cardOpen = !$('card').classList.contains('hidden');
+  const playing = (S.scene === 'play' || S.scene === 'boss');
+  const block = !playing || cardOpen || !!W.puzzle || !!S.failed || !!S.cine || !!W.mobTalk;
+  if (block === UI_BLOCK) return;
+  UI_BLOCK = block;
+  zone.style.pointerEvents = block ? 'none' : '';
+}
+
 function toast(text, sub, dur) {
   S.toast = { text, sub: sub || '', life: dur || 2.4, max: dur || 2.4 };
 }
@@ -1279,7 +1293,8 @@ function drawQuestion(type, avoid) {
    以前 22 关都是「跑 → 顶 300/420 的金砖 → 打 560 的怪 → 撞 1200 的门」。
    现在按关卡序号确定性地分一种 opening，重排金砖位置/高度、首怪、首门，
    让开场分别是：先解密 / 先跳台 / 先躲怪 / 先顶砖 / 尺子开路 / 道具靠后。
-   确定性 = 每次进同一关都一样，可复现、可测；避让逻辑保证金砖不撞浮台和门。 */
+   确定性 = 每次进同一关都一样，可复现、可测；避让逻辑保证金砖不撞浮台和门，
+   并让 44×280 的门墙不压在浮台上（否则站在平台上会被推出去）。 */
 const OPENINGS = [
   { kind:'earlyTool', name:'上来就能顶金砖', caseAt:240,  caseY:352, enemy:[780,'slime'],  gateShift:60 },
   { kind:'lateTool',  name:'先跑跳，道具在后头', caseAt:1560, caseY:352, enemy:[520,'slime'], gateShift:-40 },
@@ -1295,7 +1310,16 @@ function fitOpening(i, L) {
   o.caseAt = clamp(o.caseAt + (i % 3) * 44 + i * 17, 220, L.w - 260);
   o.gateShift += (i % 5) * 16;
   o.enemy = [o.enemy[0] + (i % 4) * 22, o.enemy[1]];
-  const gateX = (L.gates[0] ? L.gates[0].x + o.gateShift : 9999);
+  const g0 = (L.gates[0] ? L.gates[0].x + o.gateShift : 9999);
+  let gateX = g0;
+  // 门墙 44×280（y=190..470）不能压在浮台上：站在平台上会被门墙推出平台外
+  for (let t = 0; t < 20; t++) {
+    const hit = L.plats.some(p => p.y < 400 &&
+      gateX < p.x + p.w && gateX + 44 > p.x && 190 < p.y + p.h && 470 > p.y);
+    if (!hit) break;
+    gateX += 56;
+  }
+  o.gateShift += gateX - g0;
   for (let t = 0; t < 14; t++) {
     const br = { x: o.caseAt - 24, y: o.caseY, w: 48, h: 38 };
     const clashPlat = L.plats.some(p => p.y < 400 &&
@@ -2012,7 +2036,7 @@ function openGate(g) {
 
 /* ---------------- 世界内点选解谜 ----------------
    角与边的题不弹卡片：暂停战斗时间，直接在画面上点几何碎片。
-   答错只是抖一下、不扣血、不消耗次数；答对让世界长出结构（见 solveGate）。
+   答错会掉一颗红心（同一道题只扣一次，连着乱点不重复罚），答对让世界长出结构（见 solveGate）。
    这是「知识以解密玩法进入」的最小形态，判题仍是本地离散比对。 */
 const PUZZLE_BOX = { x: 180, y: 128, w: 600, h: 290 };
 function puzzleSlots() {
@@ -2025,7 +2049,7 @@ function openWorldPuzzle(g) {
   };
   S.paused = true;               // 冻结战斗，思考时间充裕且不倒计时
   SFX.bell();
-  toast('世界解谜', (PUZZLE_TIPS[g.type] || '点一块材料') + '，选错可以重来', 2.2);
+  toast('世界解谜', (PUZZLE_TIPS[g.type] || '点一块材料') + '，选错掉一颗红心，想清楚再点', 2.2);
 }
 function closeWorldPuzzle() {
   W.puzzle = null;
@@ -2040,7 +2064,7 @@ function clickWorldPuzzle(x, y) {
   }
   if (x > B.x + 20 && x < B.x + 200 && y > 340 && y < 372) {
     if (p.hintShown) return;
-    if (S.coins < HINT_COST) { toast('金币不够', '打怪或开金砖能攒金币', 1.8); return; }
+    if (S.coins < HINT_COST) { toast('金币不够', '打倒小怪或顶问号金砖能攒金币', 1.8); return; }
     S.coins -= HINT_COST; saveProgress();
     p.hintShown = true; SFX.coin();
     return;
@@ -2216,7 +2240,7 @@ function drawWorldPuzzle() {
     : ('✦ 点这里花 ' + HINT_COST + ' 金币看提示'), B.x + 24, B.y + 222);
   X.fillStyle = 'rgba(255,233,250,0.55)';
   X.font = '400 12px "PingFang SC",sans-serif';
-  X.fillText('选错不扣血，可以慢慢想', B.x + 24, B.y + 250);
+  X.fillText('选错掉一颗红心 · 同一题只扣一次，可以慢慢想', B.x + 24, B.y + 250);
 
   X.strokeStyle = 'rgba(255,233,250,0.6)'; X.lineWidth = 2;
   X.beginPath();
@@ -2335,6 +2359,9 @@ function bumpBrick(br) {
   burst(bx, br.y, 12, '#ffd479', 210);
   ring(bx, br.y, 'rgba(255,212,121,.75)', 10, 60, 0.3);
   floatText(bx, br.y - 16, '?', '#ffd479', 20);
+  // 问号砖给金币：既是马里奥的操作语法，也让开局就有看提示的台阶
+  // （HINT_COST=3，开局 coins=0 时原来只能弹「金币不够」）
+  gainCoins(3, bx + 34, br.y - 34);
   W.items.push({
     x: bx, y: br.y, from: br.y, to: br.y - 40,
     rise: 0.42, riseMax: 0.42, taken: false, t: 0
@@ -2463,12 +2490,14 @@ function solveGate(g) {
 
 function speakEn(text) {
   try {
-    if (!('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window)) return false;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US'; u.rate = 0.85; u.pitch = 1.05;
     window.speechSynthesis.speak(u);
-  } catch (_) {}
+    // 没有可用语音引擎时会完全静音，返回 false 让卡片改用文字兜底
+    return (window.speechSynthesis.getVoices() || []).length > 0;
+  } catch (_) { return false; }
 }
 
 /* ---------- 拳击回合模型：钟声 → 角落 → 回场 ---------- */
@@ -2522,7 +2551,14 @@ function skipCine() {
   syncQuizBtn();
   if (b.puzzleReady && !S.paused) openBossPuzzle();
 }
-function pressQuiz() { skipCine(); }
+/* Q/E 与「答题」按钮：BOSS 剧情跳过台词；普通关门前直接开知识门。
+   以前只调 skipCine()，普通关是死键，必须点 canvas 上的厚书门。 */
+function pressQuiz() {
+  if (S.scene === 'boss') { skipCine(); return; }
+  if (S.scene === 'play' && !S.paused && !S.failed && !W.mobTalk && W.gateNear) {
+    openGate(W.gateNear);
+  }
+}
 
 function openBossPuzzle() {
   const b = W.boss;
@@ -4777,7 +4813,7 @@ function bindHint() {
     if (hint.dataset.shown) return;
     if (S.coins < HINT_COST) {
       SFX.wrong();
-      toast('金币不够', '打倒小怪可以捡到金币', 1.8);
+      toast('金币不够', '打倒小怪或顶问号金砖能攒金币', 1.8);
       return;
     }
     S.coins -= HINT_COST; saveProgress();
@@ -4907,6 +4943,8 @@ function openDecimal(g, onWin) {
 /* ---------- 选择题卡片 ---------- */
 function openChoice(g, onWin) {
   S.paused = true;
+  // 有语音引擎时不把英文答案明文印在屏幕上，否则「听力题」退化成「看英文选小数」
+  const sayOk = g.say ? speakEn(g.say) : false;
   const opts = g.options.map((t, i) =>
     `<button class="copt" data-i="${i}"><span class="cnum">${i + 1}</span>${t}</button>`
   ).join('');
@@ -4915,7 +4953,7 @@ function openChoice(g, onWin) {
     <div class="qc" id="qc">
       <div class="qc-tag">${g.tag || '知 识 门 · 选一选'}</div>
       <div class="qc-q">${g.q}</div>
-      ${g.say ? `<div class="qc-say">「 ${g.say} 」</div>` : ''}
+      ${g.say && !sayOk ? `<div class="qc-say">「 ${g.say} 」<small style="display:block;opacity:.6;font-size:11px">这台设备没有语音，改用文字</small></div>` : ''}
       <div class="copts">${opts}</div>
       <div class="qc-hint hidden" id="qcHint">${g.tip || '想清楚再点，点错了可以重来。'}</div>
       <div class="qc-buy" id="qcBuy">✦ 花 ${HINT_COST} 金币看提示</div>
@@ -4924,7 +4962,7 @@ function openChoice(g, onWin) {
     </div>`;
   $('card').classList.remove('hidden');
   bindHint();
-  if (g.say) speakEn(g.say);
+  // speakEn 已在开卡前调用过，「再听一遍」按钮仍可重复播放
   if ($('qcskip')) {
     $('qcskip').addEventListener('pointerdown', e => {
       e.preventDefault();
@@ -4972,14 +5010,14 @@ function closeCard() {
   S.paused = false;
 }
 
-/* ---------------- 主循环 ---------------- */
-let LAST = performance.now();
-function tick(now) {
-  let dt = (now - LAST) / 1000;
-  LAST = now;
-  if (!isFinite(dt) || dt < 0) dt = 0;
-  dt = Math.min(dt, 1 / 30);
-
+/* ---------------- 主循环 ----------------
+   固定步长累加器：低帧率时一个真实帧补跑多个 update，游戏时钟不丢。
+   原来 dt = Math.min(dt, 1/30) 直接把低于 30fps 的时间丢掉，
+   8.5fps 环境下 3 秒真实时间只走 0.90 游戏秒（0.28 倍慢动作）。
+   子步上限 15（=0.25s）防止后台标签页回来后追帧成死亡螺旋。 */
+let LAST = performance.now(), ACC = 0;
+const STEP = 1 / 60, MAX_STEPS = 15;
+function step(dt) {
   if (S.hitstop > 0) { S.hitstop -= dt; dt *= 0.12; }
   if (S.paused) dt = 0;
 
@@ -4996,14 +5034,23 @@ function tick(now) {
     }
     updateWorld(dt);
     if (S.scene === 'play') checkLevelClear();
-    drawPlay();
-  } else if (S.scene === 'title') {
-    drawTitle();
-  } else if (S.scene === 'map') {
-    drawMap();
-  } else if (S.scene === 'clear') {
-    drawClear();
   }
+}
+function tick(now) {
+  syncUIBlockers();
+  let raw = (now - LAST) / 1000;
+  LAST = now;
+  if (!isFinite(raw) || raw < 0) raw = 0;
+  raw = Math.min(raw, 0.25);
+  ACC += raw;
+  let n = 0;
+  while (ACC >= STEP && n < MAX_STEPS) { step(STEP); ACC -= STEP; n++; }
+  if (n === MAX_STEPS) ACC = 0;
+
+  if (S.scene === 'play' || S.scene === 'boss') drawPlay();
+  else if (S.scene === 'title') drawTitle();
+  else if (S.scene === 'map') drawMap();
+  else if (S.scene === 'clear') drawClear();
 }
 
 // 任何异常都不能让画面停住 —— 只记录，循环继续
