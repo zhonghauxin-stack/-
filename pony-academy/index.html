@@ -218,7 +218,10 @@ CV.width = VW; CV.height = VH;
 const BG_CONTRAST = 0.8;
 // 护墙板：板条原本 48px 一道、明暗对撞，角色移动时像栅栏在滚动。
 // 间距放大 + 面板/缝线同时减弱，只留「这是墙」的暗示，不抢前景。
-const WAINSCOT = { y: 352, h: 118, pitch: 120, panelAlpha: 0.22, seam: 0.09 };
+// 墙裙改低饱和暖黄/米褐，跟概念图里远景奶油色墙面同色系；不再吃各组 ground 的蓝绿。
+// 只用色相协调，饱和度压在 20% 上下，避免抢角色与前景道具。
+const WAINSCOT = { y: 352, h: 118, pitch: 120, panelAlpha: 0.22, seam: 0.09,
+  base: '#6b5f49', panel: '#8f8064', rail: 'rgba(214,190,140,0.55)' };
 // 知识门 = 知识库里立着的厚图书：首次进入视野时从上方落下，落地震起浅灰尘
 const DROP_T = 0.52, DROP_H = 300;
 const $ = id => document.getElementById(id);
@@ -2690,15 +2693,13 @@ function bg() {
   // 角色站在墙前有明确承接；470 往下接切片砖土（见 drawGround）。
   // 木纹只留极淡的明暗差：密集强对比竖纹会在移动时产生「滚动 / 栅栏」错觉。
   if (bimg && (S.scene === 'play' || S.scene === 'boss')) {
-    const GC = T.ground || CHAPTERS[0].ground;
-    const trgb = hexRgb(T.tint || '#9ff0d8');
     const Ws = WAINSCOT;
     X.save();
     X.globalAlpha = 0.93;
-    X.fillStyle = GC[1];
+    X.fillStyle = Ws.base;
     X.fillRect(0, Ws.y, VW, Ws.h);
     X.globalAlpha = Ws.panelAlpha;
-    X.fillStyle = GC[0];
+    X.fillStyle = Ws.panel;
     for (let bx = 0; bx < VW; bx += Ws.pitch) {
       X.fillRect(bx + 6, Ws.y + 6, Ws.pitch - 12, Ws.h - 12);
     }
@@ -2707,7 +2708,7 @@ function bg() {
     for (let bx = 0; bx <= VW; bx += Ws.pitch) {
       X.beginPath(); X.moveTo(bx, Ws.y); X.lineTo(bx, Ws.y + Ws.h); X.stroke();
     }
-    X.fillStyle = 'rgba(' + trgb + ',0.55)';
+    X.fillStyle = Ws.rail;
     X.fillRect(0, Ws.y, VW, 4);
     X.fillStyle = 'rgba(0,0,0,0.28)';
     X.fillRect(0, 462, VW, 8);
