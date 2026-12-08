@@ -979,7 +979,7 @@ const QBANK = {
     { kp:'小数加减法', mode:'推理', q: '0.9 + 0.45 有人算成 0.54，他没给 0.9 补 0。正确的和是多少？', digits: '135', target: '1.35', label: '一点三五', hint: '0.9 就是 0.90，对齐后相加。' },
     { kp:'小数的意义', mode:'推理', q: '把 10 分之 7 写成小数，7 应该站在哪一位？写出这个小数。', digits: '07', target: '0.7', label: '零点七', hint: '十分之几就站在小数点右边第一位。' },
     { kp:'小数的意义', mode:'推理', q: '1 米 3 厘米写成米，中间空的那位要用 0 占位。写出这个小数。', digits: '103', target: '1.03', label: '一点零三米', hint: '厘米比米小两位，中间空的那位要用 0 占位。' },
-    { kp:'小数加减法', mode:'推理', q: '3.2 + 1.5 有人算成 3.17，他把两个数的小数部分拼在了一起。正确的和是多少？', digits: '47', target: '4.7', label: '四点七', hint: '小数点对齐，十分位 2 加 5，不用进位。' },
+    { kp:'小数加减法', mode:'推理', q: '3.2 + 1.5 有人算成 4.25，他把整数部分相加，小数部分的 2 和 5 却拼在了一起。正确的和是多少？', digits: '47', target: '4.7', label: '四点七', hint: '小数点对齐，十分位 2 加 5，不用进位。' },
     { kp:'小数加减法', mode:'推理', q: '5.8 − 2.3 先不看小数点算 58 − 23 = 35，那么原来的差应该是多少？', digits: '35', target: '3.5', label: '三点五', hint: '小数点对齐，十分位够减，不用借位。' },
     { kp:'小数加减法', mode:'推理', q: '4.6 + 2.7 有人得到 6.13，他十分位满十没进位。正确的和是多少？', digits: '73', target: '7.3', label: '七点三', hint: '十分位满十，要向个位进 1。' },
     { kp:'小数加减法', mode:'推理', q: '6 − 2.45 要把 6 写成 6.00 才对得齐。算出的差是多少？', digits: '355', target: '3.55', label: '三点五五', hint: '把 6 写成 6.00，位数就对齐了。' },
@@ -995,7 +995,7 @@ const QBANK = {
     { kp:'小数加减法', mode:'推理', q: '0.7 + 0.6 有人算成 0.13，这个错法是因为？', options: ['把十分位当个位相加后没进位', '小数点没对齐', '把加法做成了减法'], correct: 0, tip: '7 个 0.1 加 6 个 0.1 一共是 13 个 0.1。' },
     { kp:'小数加减法', mode:'推理', q: '2.5 − 0.8 有人得到 2.3，他错在？', options: ['十分位不够减却没向个位借 1', '把减号看成了加号', '小数点没对齐'], correct: 0, tip: '5 个 0.1 减 8 个 0.1 不够，要去个位借。' },
     { kp:'小数加减法', mode:'推理', q: '3 元 5 角 + 2 元 8 角，有人写成 5.13 元，他错在？', options: ['13 角满十没换成 1 元', '把元和角对错了位', '把加号看成了减号'], correct: 0, tip: '角加起来超过 10 时该做什么。' },
-    { kp:'小数加减法', mode:'推理', q: '1 − 0.4 有人算成 0.06，他大概把 1 当成了？', options: ['1.00 却把 4 对到了百分位', '0.1', '10'], correct: 0, tip: '把 1 写成 1.0，看 4 该站在哪一位。' },
+    { kp:'小数加减法', mode:'推理', q: '1 − 0.4 有人算成 0.96，他大概把 0.4 写成了？', options: ['0.04（4 对到了百分位）', '0.004', '4'], correct: 0, tip: '把 1 写成 1.00，0.4 写成 0.40，4 该站在十分位，1.00 − 0.40 = 0.60。' },
     { kp:'小数加减法', mode:'推理', q: '小明算 5.1 − 2.6 得到 3.5，他漏掉了哪一步？', options: ['十分位不够减要向个位借 1', '没对齐小数点', '把结果的小数点右移了'], correct: 0, tip: '1 个 0.1 减 6 个 0.1 不够。' },
     { kp:'比大小', mode:'推理', q: '0.62 和 0.620 一样大，这是根据什么？', options: ['小数末尾添 0 不改变大小', '两个数位数相同', '末尾的 0 表示 0 个十分位'], correct: 0, tip: '想想在小数末尾添 0 会不会改变计数单位的个数。' },
     { kp:'比大小', mode:'推理', q: '□ < 0.85，□ 里可以填哪个？为什么？', options: ['0.8，因为十分位 8 相同、百分位 0 小于 5', '0.9，因为 9 比 5 大', '0.86，因为位数多'], correct: 0, tip: '从高位一位一位往下比。' },
@@ -1279,6 +1279,20 @@ function shuffled(arr) {
   }
   return a;
 }
+/* 抽题时连选项一起洗：只洗题目顺序的话，correct 的位置分布被题库写死
+   （回炉新题大量把答案写在第 0 项，shoot 27/30、audio 5/5），
+   孩子「一律点第 1 项」就能不思考、不扣心通关，把惩罚机制整个架空。
+   门 / 怪物提问 / BOSS / 世界解谜都走 drawQuestion，一处洗牌全覆盖。 */
+function shuffleOptions(q) {
+  if (!Array.isArray(q.options) || !Number.isInteger(q.correct)) return q;
+  const order = shuffled(q.options.map((_, i) => i));
+  const c = order.indexOf(q.correct);
+  if (c < 0) return Object.assign({}, q);
+  return Object.assign({}, q, {
+    options: order.map(i => q.options[i]),
+    correct: c
+  });
+}
 function drawQuestion(type, avoid) {
   if (!QDECK[type] || !QDECK[type].length) QDECK[type] = shuffled(QBANK[type] || QBANK.shoot);
   let q = QDECK[type].pop();
@@ -1287,7 +1301,7 @@ function drawQuestion(type, avoid) {
     QDECK[type].push(q);
     q = other;
   }
-  return Object.assign({}, q);
+  return shuffleOptions(Object.assign({}, q));
 }
 
 /* ---------------- 开局模板：每关第一个动作不一样 ----------------
