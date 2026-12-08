@@ -216,6 +216,9 @@ CV.width = VW; CV.height = VH;
 // 降低复杂度会让内容交代笼统；降对比度最轻，且高饱和的角色/道具自然被拉开。
 // 1 = 原始，0.8 = 降低 20%。只作用于 bg()，不影响角色、前景道具与 HUD。
 const BG_CONTRAST = 0.8;
+// 护墙板：板条原本 48px 一道、明暗对撞，角色移动时像栅栏在滚动。
+// 间距放大 + 面板/缝线同时减弱，只留「这是墙」的暗示，不抢前景。
+const WAINSCOT = { y: 352, h: 118, pitch: 120, panelAlpha: 0.22, seam: 0.09 };
 const $ = id => document.getElementById(id);
 
 /* ---------------- 基础工具 ---------------- */
@@ -2648,22 +2651,27 @@ function bg() {
 
   // 学校墙裙：概念图习惯在下半段留一条空白暗带，这里把它做成有板条的护墙板，
   // 角色站在墙前有明确承接；470 往下接切片砖土（见 drawGround）。
+  // 木纹只留极淡的明暗差：密集强对比竖纹会在移动时产生「滚动 / 栅栏」错觉。
   if (bimg && (S.scene === 'play' || S.scene === 'boss')) {
     const GC = T.ground || CHAPTERS[0].ground;
     const trgb = hexRgb(T.tint || '#9ff0d8');
+    const Ws = WAINSCOT;
     X.save();
     X.globalAlpha = 0.93;
     X.fillStyle = GC[1];
-    X.fillRect(0, 352, VW, 118);
-    X.globalAlpha = 1;
+    X.fillRect(0, Ws.y, VW, Ws.h);
+    X.globalAlpha = Ws.panelAlpha;
     X.fillStyle = GC[0];
-    for (let bx = 0; bx < VW; bx += 48) X.fillRect(bx + 4, 358, 40, 106);
-    X.strokeStyle = 'rgba(0,0,0,0.24)'; X.lineWidth = 1;
-    for (let bx = 0; bx <= VW; bx += 48) {
-      X.beginPath(); X.moveTo(bx, 352); X.lineTo(bx, 470); X.stroke();
+    for (let bx = 0; bx < VW; bx += Ws.pitch) {
+      X.fillRect(bx + 6, Ws.y + 6, Ws.pitch - 12, Ws.h - 12);
+    }
+    X.globalAlpha = 1;
+    X.strokeStyle = 'rgba(0,0,0,' + Ws.seam + ')'; X.lineWidth = 1;
+    for (let bx = 0; bx <= VW; bx += Ws.pitch) {
+      X.beginPath(); X.moveTo(bx, Ws.y); X.lineTo(bx, Ws.y + Ws.h); X.stroke();
     }
     X.fillStyle = 'rgba(' + trgb + ',0.55)';
-    X.fillRect(0, 352, VW, 4);
+    X.fillRect(0, Ws.y, VW, 4);
     X.fillStyle = 'rgba(0,0,0,0.28)';
     X.fillRect(0, 462, VW, 8);
     X.restore();
@@ -3145,56 +3153,11 @@ function drawGirlSprite(gx, gy, face, t, o) {
   X.restore();
 }
 
-/* ---------- 红色书包 ----------
-   程序化矢量，不重新出序列帧、不消耗出图额度：与人物共用 (gx,gy) 原点与 face，
-   idle / run / air / ride 四种姿态自动跟随，跑动时跟人物同一节奏轻微颠动。
-   包体画在人物位图之前（背侧）。用户口径：不要背带——背带会干扰判断书包位置。 */
-const BAG_RED = '#e2484f', BAG_EDGE = 'rgba(92,20,32,.5)';
-// 位置集中在一个对象里，方便继续微调：x/y 是包体左上角（人物原点为脚底，face=右）
-// idle 位图实测：肩线 y=-70、躯干背边界 x≈-6；包体上沿与肩齐、右缘压进背部 3px，
-// 才是「背在背上」而不是「挂在后脑」。骑乘裁到腰，原点上移，故额外补偿 36。
-const BAG = { x: -23, y: -70, w: 20, h: 30, rideDy: 36 };
-
-function bagPose(t, o) {
-  const spd = o.run || 0;
-  return {
-    bob: Math.abs(Math.sin(t * 15)) * spd * 3,
-    tilt: Math.sin(t * 9) * 0.045 * (0.3 + spd),
-    dy: o.ride ? BAG.rideDy : 0     // 骑乘时上半身裁到腰，原点上移，包要跟着下移
-  };
-}
-
-function bagTransform(gx, gy, face, t, o) {
-  const b = bagPose(t, o);
-  X.save();
-  X.translate(gx, gy - b.bob + b.dy);
-  X.scale(face, 1);
-  X.rotate(b.tilt);
-}
-
-function drawBackpack(gx, gy, face, t, o) {
-  o = o || {};
-  bagTransform(gx, gy, face, t, o);
-  const bx = BAG.x, by = BAG.y, w = BAG.w;
-  // 包体
-  X.fillStyle = BAG_RED; X.strokeStyle = BAG_EDGE; X.lineWidth = 1;
-  rrect(bx, by, w, BAG.h, 6); X.fill(); X.stroke();
-  // 翻盖 + 分界
-  X.fillStyle = '#cf3641';
-  rrect(bx, by, w, 13, 6); X.fill();
-  X.strokeStyle = 'rgba(92,20,32,.32)'; X.lineWidth = 0.8;
-  X.beginPath(); X.moveTo(bx, by + 13); X.lineTo(bx + w, by + 13); X.stroke();
-  // 金色搭扣
-  X.fillStyle = '#ffd479';
-  rrect(bx + 7.5, by + 10, 5, 6, 1.6); X.fill();
-  // 高光 / 侧袋
-  X.fillStyle = 'rgba(255,255,255,.22)';
-  rrect(bx + 2.5, by + 4, 3.5, 22, 2); X.fill();
-  X.fillStyle = '#f2686d';
-  rrect(bx, by + 20, 6, 8, 2); X.fill();
-  X.restore();
-}
-
+/* ---------- 书包（暂缓） ----------
+   用户口径：程序化矢量挂件先不放，后面按序列帧方式加到角色帧里会更自然。
+   实测数据留档备用：char_idle.png 91×260，drawH=104、scale=0.4；
+   肩线/躯干起点 y=-70，躯干背边界 x≈-6，上衣背部 y=-70..-38；
+   骑乘裁到腰后躯干起点 -34。 */
 function drawMountSprite(gx, gy, face, t, o) {
   o = o || {};
   if (!SPR.pony) {
@@ -4181,17 +4144,13 @@ function drawPlay() {
       const pose = P.mounted ? 'ride'
         : (!P.onGround ? 'air' : (P.running > 0.1 ? 'run' : 'idle'));
       const rcx = P.mounted ? gx - P.face * 4 : gx;
-      const bagO = P.mounted ? Object.assign({}, common, { ride: 1 }) : common;
-      const bagX = P.mounted ? rcx : gx, bagY = P.mounted ? gy - 70 : gy;
       if (P.mounted) {
         drawMountSprite(gx, gy, P.face, P.anim, common);
         drawRideLegs(gx, gy, P.face, P.anim, common);
         // 裁到腰以下一点点（含手和裤腰），屁股"陷"进马背，腿由 drawRideLegs 接上
-        drawBackpack(bagX, bagY, P.face, P.anim, bagO);
-        drawGirlSprite(bagX, bagY, P.face, P.anim,
-          Object.assign({}, bagO, { cropTo: 0.68 }));
+        drawGirlSprite(gx - P.face * 4, gy - 70, P.face, P.anim,
+          Object.assign({}, common, { ride: 1, cropTo: 0.68 }));
       } else {
-        drawBackpack(bagX, bagY, P.face, P.anim, bagO);
         drawGirlSprite(gx, gy, P.face, P.anim, common);
       }
       // 人物是整张位图，若尺子在它之前画，手和蓝裤会一起盖住尺根。
