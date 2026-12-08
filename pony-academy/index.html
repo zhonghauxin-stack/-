@@ -2037,7 +2037,7 @@ function openGate(g) {
 
 /* ---------------- 世界内点选解谜 ----------------
    角与边的题不弹卡片：暂停战斗时间，直接在画面上点几何碎片。
-   答错会掉一颗红心（同一道题只扣一次，连着乱点不重复罚），答对让世界长出结构（见 solveGate）。
+   每选错一次就掉一颗红心，蒙选项要付代价；答对让世界长出结构（见 solveGate）。
    这是「知识以解密玩法进入」的最小形态，判题仍是本地离散比对。 */
 const PUZZLE_BOX = { x: 180, y: 128, w: 600, h: 290 };
 function puzzleSlots() {
@@ -2050,7 +2050,7 @@ function openWorldPuzzle(g) {
   };
   S.paused = true;               // 冻结战斗，思考时间充裕且不倒计时
   SFX.bell();
-  toast('世界解谜', (PUZZLE_TIPS[g.type] || '点一块材料') + '，选错掉一颗红心，想清楚再点', 2.2);
+  toast('世界解谜', (PUZZLE_TIPS[g.type] || '点一块材料') + '，每选错一次掉一颗红心，想清楚再点', 2.2);
 }
 function closeWorldPuzzle() {
   W.puzzle = null;
@@ -2080,8 +2080,8 @@ function clickWorldPuzzle(x, y) {
         SFX.wrong();
         p.wrong = s.i; p.wrongAt = performance.now();
         S.shake = 6;
-        // 蒙答案要付代价：同一道题只扣一颗，连着乱点不重复罚
-        if (!p.g._charged) { p.g._charged = true; loseHeart('答错题'); }
+        // 蒙答案要付代价：每次选错都扣一颗，付一次代价不能换无限次试选项
+        loseHeart('答错题');
       }
       return;
     }
@@ -2241,7 +2241,7 @@ function drawWorldPuzzle() {
     : ('✦ 点这里花 ' + HINT_COST + ' 金币看提示'), B.x + 24, B.y + 222);
   X.fillStyle = 'rgba(255,233,250,0.55)';
   X.font = '400 12px "PingFang SC",sans-serif';
-  X.fillText('选错掉一颗红心 · 同一题只扣一次，可以慢慢想', B.x + 24, B.y + 250);
+  X.fillText('每选错一次掉一颗红心 · 想清楚再点', B.x + 24, B.y + 250);
 
   X.strokeStyle = 'rgba(255,233,250,0.6)'; X.lineWidth = 2;
   X.beginPath();
@@ -4933,7 +4933,7 @@ function openDecimal(g, onWin) {
       const qc = $('qc');
       qc.classList.add('shake');
       setTimeout(() => qc.classList.remove('shake'), 340);
-      if (!g._charged) { g._charged = true; loseHeart('答错题'); }
+      loseHeart('答错题');
     }
   }
 
@@ -5000,7 +5000,7 @@ function openChoice(g, onWin) {
         btn.classList.add('bad', 'shake');
         setTimeout(() => btn.classList.remove('shake'), 340);
         setTimeout(() => btn.classList.remove('bad'), 900);
-        if (!g._charged) { g._charged = true; loseHeart('答错题'); }
+        loseHeart('答错题');
       }
     });
   });
