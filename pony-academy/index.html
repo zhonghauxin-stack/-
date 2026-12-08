@@ -212,6 +212,10 @@ const CV = document.getElementById('game');
 const X = CV.getContext('2d');
 const VW = 960, VH = 540;
 CV.width = VW; CV.height = VH;
+// 背景弱化只降对比度、不虚化：虚化会丢掉图书馆/教室的内容辨识度，
+// 降低复杂度会让内容交代笼统；降对比度最轻，且高饱和的角色/道具自然被拉开。
+// 1 = 原始，0.8 = 降低 20%。只作用于 bg()，不影响角色、前景道具与 HUD。
+const BG_CONTRAST = 0.8;
 const $ = id => document.getElementById(id);
 
 /* ---------------- 基础工具 ---------------- */
@@ -2586,6 +2590,8 @@ function updateCamera(dt) {
 
 function bg() {
   const T = themeCfg();
+  const prevFilter = X.filter;
+  if (BG_CONTRAST < 1) X.filter = 'contrast(' + BG_CONTRAST + ')';
   const sky = T.sky || CHAPTERS[0].sky;
   const g = X.createLinearGradient(0, 0, 0, VH);
   g.addColorStop(0, sky[0]);
@@ -2662,6 +2668,7 @@ function bg() {
     X.fillRect(0, 462, VW, 8);
     X.restore();
   }
+  X.filter = prevFilter;   // 弱化只到背景为止，漂浮符号/角色/前景保持原对比度
 
   // 漂浮的本组符号：小数 / 角度 / 视图 / x / 密铺 / 数据词
   const words = T.floaters || CHAPTERS[0].floaters;
@@ -3135,6 +3142,65 @@ function drawGirlSprite(gx, gy, face, t, o) {
   else if (fl > 0) X.filter = 'brightness(1.8)';
   X.drawImage(src, sx, 0, sw, sh, -drawW / 2, -drawH, drawW, drawH);
   X.filter = 'none';
+  X.restore();
+}
+
+/* ---------- 红色书包 ----------
+   程序化矢量，不重新出序列帧、不消耗出图额度：与人物共用 (gx,gy) 原点与 face，
+   idle / run / air / ride 四种姿态自动跟随，跑动时跟人物同一节奏轻微颠动。
+   包体画在人物位图之前（背侧），肩带画在人物之后（压在衣服上）。 */
+const BAG_RED = '#e2484f', BAG_DARK = '#b82d3a', BAG_EDGE = 'rgba(92,20,32,.5)';
+
+function bagPose(t, o) {
+  const spd = o.run || 0;
+  return {
+    bob: Math.abs(Math.sin(t * 15)) * spd * 3,
+    tilt: Math.sin(t * 9) * 0.045 * (0.3 + spd),
+    dy: o.ride ? 22 : 0     // 骑乘时上半身裁到腰，原点上移，包要跟着下移
+  };
+}
+
+function bagTransform(gx, gy, face, t, o) {
+  const b = bagPose(t, o);
+  X.save();
+  X.translate(gx, gy - b.bob + b.dy);
+  X.scale(face, 1);
+  X.rotate(b.tilt);
+}
+
+function drawBackpack(gx, gy, face, t, o) {
+  o = o || {};
+  bagTransform(gx, gy, face, t, o);
+  // 绕到背后的那一截带子
+  X.strokeStyle = BAG_DARK; X.lineWidth = 3.4; X.lineCap = 'round';
+  X.beginPath(); X.moveTo(-3, -84); X.quadraticCurveTo(-15, -80, -20, -70); X.stroke();
+  // 包体
+  X.fillStyle = BAG_RED; X.strokeStyle = BAG_EDGE; X.lineWidth = 1;
+  rrect(-27, -78, 20, 30, 6); X.fill(); X.stroke();
+  // 翻盖 + 分界
+  X.fillStyle = '#cf3641';
+  rrect(-27, -78, 20, 13, 6); X.fill();
+  X.strokeStyle = 'rgba(92,20,32,.32)'; X.lineWidth = 0.8;
+  X.beginPath(); X.moveTo(-27, -65); X.lineTo(-7, -65); X.stroke();
+  // 金色搭扣
+  X.fillStyle = '#ffd479';
+  rrect(-19.5, -68, 5, 6, 1.6); X.fill();
+  // 高光 / 侧袋
+  X.fillStyle = 'rgba(255,255,255,.22)';
+  rrect(-24.5, -74, 3.5, 22, 2); X.fill();
+  X.fillStyle = '#f2686d';
+  rrect(-27, -58, 6, 8, 2); X.fill();
+  X.restore();
+}
+
+function drawBackpackStrap(gx, gy, face, t, o) {
+  o = o || {};
+  bagTransform(gx, gy, face, t, o);
+  X.lineCap = 'round';
+  X.strokeStyle = BAG_DARK; X.lineWidth = 3.2;
+  X.beginPath(); X.moveTo(-7, -85); X.quadraticCurveTo(2, -74, -3, -58); X.stroke();
+  X.strokeStyle = 'rgba(255,255,255,.3)'; X.lineWidth = 0.9;
+  X.beginPath(); X.moveTo(-7, -85); X.quadraticCurveTo(2, -74, -3, -58); X.stroke();
   X.restore();
 }
 
@@ -4124,15 +4190,20 @@ function drawPlay() {
       const pose = P.mounted ? 'ride'
         : (!P.onGround ? 'air' : (P.running > 0.1 ? 'run' : 'idle'));
       const rcx = P.mounted ? gx - P.face * 4 : gx;
+      const bagO = P.mounted ? Object.assign({}, common, { ride: 1 }) : common;
+      const bagX = P.mounted ? rcx : gx, bagY = P.mounted ? gy - 70 : gy;
       if (P.mounted) {
         drawMountSprite(gx, gy, P.face, P.anim, common);
         drawRideLegs(gx, gy, P.face, P.anim, common);
         // 裁到腰以下一点点（含手和裤腰），屁股"陷"进马背，腿由 drawRideLegs 接上
-        drawGirlSprite(gx - P.face * 4, gy - 70, P.face, P.anim,
-          Object.assign({}, common, { ride: 1, cropTo: 0.68 }));
+        drawBackpack(bagX, bagY, P.face, P.anim, bagO);
+        drawGirlSprite(bagX, bagY, P.face, P.anim,
+          Object.assign({}, bagO, { cropTo: 0.68 }));
       } else {
+        drawBackpack(bagX, bagY, P.face, P.anim, bagO);
         drawGirlSprite(gx, gy, P.face, P.anim, common);
       }
+      drawBackpackStrap(bagX, bagY, P.face, P.anim, bagO);
       // 人物是整张位图，若尺子在它之前画，手和蓝裤会一起盖住尺根。
       // 顺序改为：人物 → 常驻尺 → 握拳贴片，尺身清楚、尺根被右手包住。
       if (!swinging) {
