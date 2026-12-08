@@ -219,6 +219,8 @@ const BG_CONTRAST = 0.8;
 // 护墙板：板条原本 48px 一道、明暗对撞，角色移动时像栅栏在滚动。
 // 间距放大 + 面板/缝线同时减弱，只留「这是墙」的暗示，不抢前景。
 const WAINSCOT = { y: 352, h: 118, pitch: 120, panelAlpha: 0.22, seam: 0.09 };
+// 知识门 = 知识库里立着的厚图书：首次进入视野时从上方落下，落地震起浅灰尘
+const DROP_T = 0.52, DROP_H = 300;
 const $ = id => document.getElementById(id);
 
 /* ---------------- 基础工具 ---------------- */
@@ -312,7 +314,8 @@ const SFX = {
   win() { [660, 880, 1100].forEach((f, i) => tone(f, f, 0.16, 'sine', 0.09, i * 0.11)); },
   coin() { tone(880, 880, 0.06, 'sine', 0.075); tone(1320, 1320, 0.09, 'sine', 0.06, 0.06); },
   bump() { tone(420, 700, 0.08, 'square', 0.08); tone(980, 1180, 0.10, 'sine', 0.06, 0.05); },
-  bell() { tone(660, 660, 0.14, 'sine', 0.10); tone(990, 990, 0.18, 'sine', 0.09, 0.13); }
+  bell() { tone(660, 660, 0.14, 'sine', 0.10); tone(990, 990, 0.18, 'sine', 0.09, 0.13); },
+  thud() { tone(120, 55, 0.16, 'sine', 0.10); noiseHit(0.13, 380, 0.07); }
 };
 
 /* ---------------- 输入 ---------------- */
@@ -1335,7 +1338,8 @@ function loadLevel(i) {
       solved: false,
       asked: false,
       wall: { x: gx, y: 190, w: 44, h: 280 },
-      glowT: 0
+      glowT: 0,
+      dropT: DROP_T, dropped: false, landed: true, squash: 0
     };
   });
   const enemies = L.enemies.slice();
@@ -1420,6 +1424,19 @@ function burst(x, y, n, col, spd) {
 }
 function ring(x, y, col, r0, r1, life) {
   W.parts.push({ x, y, vx: 0, vy: 0, life: life || 0.3, max: life || 0.3, r: r0, r1, col, isRing: true });
+}
+// 落地浅灰尘：贴地、向两侧慢慢摊开、微微上浮后淡掉；不吃普通粒子的重力
+function dustPuff(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    if (W.parts.length > 240) break;
+    const side = i % 2 ? 1 : -1;
+    W.parts.push({
+      x: x + rnd(-16, 16), y: y + rnd(-4, 3),
+      vx: side * rnd(28, 105), vy: rnd(-34, -8),
+      life: rnd(0.55, 1.05), max: 1.05, r: rnd(5, 12),
+      col: '#ded7c6', isDust: true, da: rnd(0.18, 0.34)
+    });
+  }
 }
 function floatText(x, y, text, col, size) {
   W.floats.push({ x, y, text, col: col || '#fff', life: 0.85, max: 0.85, size: size || 17, vy: -62 });
@@ -1910,6 +1927,11 @@ function updateFX(dt) {
   for (const p of W.parts) {
     p.life -= dt;
     if (p.isRing || p.isSlash) continue;
+    if (p.isDust) {
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= 0.93; p.vy = p.vy * 0.94 - 6 * dt;
+      continue;
+    }
     p.vy += 620 * dt;
     p.x += p.vx * dt; p.y += p.vy * dt;
     p.vx *= 0.96;
@@ -1933,6 +1955,21 @@ function updateGates(dt) {
   for (const g of W.gates) {
     if (g.solved) continue;
     g.glowT = (g.glowT || 0) + dt;
+    // 厚书第一次进入视野才从上方落下来，玩家跑过去正好看得到
+    const gx = g.x - S.cam;
+    if (!S.paused && !g.dropped && gx > -60 && gx < VW + 60) {
+      g.dropped = true; g.dropT = 0; g.landed = false;
+    }
+    if (g.dropped && g.dropT < DROP_T) {
+      g.dropT += dt;
+      if (g.dropT >= DROP_T && !g.landed) {
+        g.landed = true; g.squash = 0.16;
+        dustPuff(g.x + 22, 468, 14);
+        SFX.thud();
+        S.shake = Math.max(S.shake, 3.5);
+      }
+    }
+    if (g.squash > 0) g.squash = Math.max(0, g.squash - dt * 0.8);
     const d = Math.abs(cx - g.x);
     if (!S.paused && d < best) { best = d; W.gateNear = g; }
   }
@@ -3874,7 +3911,18 @@ function drawGate(g) {
   const gold = geo ? curChapter().tint : '#ffd479';
   const goldRGB = geo ? 'rgba(' + trgb + ',' : 'rgba(255,212,121,';
 
-  // 门框光
+  // 首次进入视野：从画面上方落下；落地瞬间轻微压扁（灰尘由 dustPuff 负责）
+  const k = clamp((g.dropT == null ? DROP_T : g.dropT) / DROP_T, 0, 1);
+  const off = -DROP_H * (1 - k * k);
+  const sq = (g.squash || 0) * 0.09;
+
+  X.save();
+  X.translate(0, off);
+  X.translate(px + 22, 470);
+  X.scale(1, 1 - sq);
+  X.translate(-(px + 22), -470);
+
+  // 书背后的柔光
   X.save();
   X.globalAlpha = 0.35 + pulse * 0.3;
   const gd = X.createLinearGradient(px, 0, px + 44, 0);
@@ -3885,40 +3933,84 @@ function drawGate(g) {
   X.fillRect(px - 10, 190, 64, 280);
   X.restore();
 
-  X.fillStyle = '#3a2150';
-  rrect(px, 190, 44, 280, 6); X.fill();
-  X.strokeStyle = goldRGB + (0.5 + pulse * 0.45) + ')';
-  X.lineWidth = 2;
-  rrect(px + 3, 193, 38, 274, 5); X.stroke();
-
-  X.fillStyle = gold;
-  X.textAlign = 'center';
+  /* ---- 知识库的厚图书：竖立、书脊朝观众 ---- */
+  // 封面底壳（比书脊略宽）
+  X.fillStyle = '#241337';
+  rrect(px - 3, 190, 50, 280, 4); X.fill();
+  // 书脊主体：左暗右亮的渐变，像圆柱形布脊
+  const sg = X.createLinearGradient(px, 0, px + 42, 0);
+  sg.addColorStop(0, '#2a1740'); sg.addColorStop(0.35, '#3a2150');
+  sg.addColorStop(0.72, '#462a5e'); sg.addColorStop(1, '#2b1943');
+  X.fillStyle = sg;
+  rrect(px, 190, 42, 280, 5); X.fill();
+  // 右侧书页切口：米白 + 细密页纹
+  X.fillStyle = '#e8dfc8';
+  X.fillRect(px + 42, 197, 4, 266);
+  X.strokeStyle = 'rgba(120,105,80,.35)'; X.lineWidth = 0.6;
+  for (let yy = 202; yy < 462; yy += 6) {
+    X.beginPath(); X.moveTo(px + 42, yy); X.lineTo(px + 46, yy); X.stroke();
+  }
+  // 布脊棱：上下各三条横向凸带
+  for (const yy of [206, 214, 222, 438, 446, 454]) {
+    X.fillStyle = 'rgba(0,0,0,.18)'; X.fillRect(px + 2, yy, 38, 3);
+    X.fillStyle = 'rgba(255,255,255,.06)'; X.fillRect(px + 2, yy + 3, 38, 1);
+  }
+  // 烫金双线外框
+  X.strokeStyle = goldRGB + (0.55 + pulse * 0.35) + ')'; X.lineWidth = 1.4;
+  rrect(px + 4, 196, 34, 268, 3); X.stroke();
+  X.strokeStyle = goldRGB + '0.28)'; X.lineWidth = 0.8;
+  rrect(px + 7, 200, 28, 260, 2); X.stroke();
+  // 顶部烫金徽章：内嵌本关要判断的结构
+  X.fillStyle = 'rgba(10,6,18,.45)';
+  rrect(px + 9, 226, 24, 24, 3); X.fill();
+  X.strokeStyle = gold; X.lineWidth = 1.2;
+  rrect(px + 9, 226, 24, 24, 3); X.stroke();
+  X.save(); X.translate(px + 21, 238);
   if (geo) {
-    // 形状门锁：门顶的图标就是本关要判断的结构
-    X.save();
-    X.translate(px + 22, 226);
-    X.strokeStyle = gold; X.lineWidth = 2.4; X.lineJoin = 'round';
+    X.strokeStyle = gold; X.lineWidth = 1.8; X.lineJoin = 'round';
     X.beginPath();
     if (g.type === 'tri' || g.type === 'angle') {
-      X.moveTo(0, -13); X.lineTo(13, 11); X.lineTo(-13, 11); X.closePath();
+      X.moveTo(0, -8); X.lineTo(8, 7); X.lineTo(-8, 7); X.closePath();
     } else if (g.type === 'bridge') {
-      X.moveTo(-13, 11); X.lineTo(0, -13); X.lineTo(13, 11);
+      X.moveTo(-8, 7); X.lineTo(0, -8); X.lineTo(8, 7);
     } else {
-      X.rect(-13, -11, 26, 22);
+      X.rect(-8, -7, 16, 14);
     }
     X.stroke();
-    X.restore();
   } else {
-    X.font = '600 15px "PingFang SC",sans-serif';
-    X.fillText('?', px + 22, 232);
+    X.fillStyle = gold; X.textAlign = 'center';
+    X.font = '600 16px "PingFang SC",sans-serif';
+    X.fillText('?', 0, 6);
   }
+  X.restore();
+  // 竖排烫金书名 + 字间小分隔点
   const chars = geo ? ['边', '角', '锁'] : ['知', '识', '门'];
-  X.font = '600 14px "PingFang SC",sans-serif';
+  X.textAlign = 'center';
+  X.font = '600 15px "PingFang SC",sans-serif';
   for (let i = 0; i < 3; i++) {
-    X.fillText(chars[i], px + 22, 270 + i * 20);
+    X.fillStyle = gold;
+    X.fillText(chars[i], px + 21, 282 + i * 30);
+    if (i < 2) {
+      X.fillStyle = goldRGB + '0.5)';
+      X.beginPath(); X.arc(px + 21, 296 + i * 30, 1.3, 0, TAU); X.fill();
+    }
   }
+  // 书脊底部一排烫金小印
+  X.fillStyle = goldRGB + '0.45)';
+  for (let i = 0; i < 5; i++) {
+    X.beginPath(); X.arc(px + 12 + i * 4.5, 424, 1, 0, TAU); X.fill();
+  }
+  // 书签带：从书顶夹页里垂下，末端燕尾
+  X.fillStyle = geo ? '#c8435c' : '#a35a8a';
+  X.beginPath();
+  X.moveTo(px + 35, 196); X.lineTo(px + 40, 196);
+  X.lineTo(px + 40, 410); X.lineTo(px + 37.5, 404); X.lineTo(px + 35, 410);
+  X.closePath(); X.fill();
+  X.fillStyle = 'rgba(255,255,255,.12)';
+  X.fillRect(px + 35, 196, 1.6, 208);
+  X.restore();
 
-  // 站在门前：显示锁和"主动开锁"提示，但不暂停游戏
+  // 站在书前：显示锁和「主动开锁」提示，但不暂停游戏（不跟随落下/压扁）
   if (W.gateNear === g) {
     const a = 0.72 + 0.28 * Math.sin(S.time * 4);
     X.globalAlpha = a;
@@ -3957,6 +4049,11 @@ function drawFX() {
       X.beginPath();
       X.arc(px, p.y, p.r1 * (1 - a * 0.35), -0.9 * p.dir, 0.9 * p.dir, p.dir < 0);
       X.stroke();
+    } else if (p.isDust) {
+      const gr = p.r * (1.6 - a * 0.6);
+      X.globalAlpha = a * p.da;
+      X.fillStyle = p.col;
+      X.beginPath(); X.ellipse(px, p.y, gr * 1.5, gr * 0.55, 0, 0, TAU); X.fill();
     } else {
       X.fillStyle = p.col;
       X.beginPath(); X.arc(px, p.y, p.r * a, 0, TAU); X.fill();
