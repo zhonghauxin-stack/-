@@ -206,10 +206,23 @@ function drawButton(b,fx,active){
       X.fillStyle=active?'rgba(87,199,173,.95)':'rgba(255,214,120,.95)';X.fill();
       X.beginPath();X.arc(b.x,lampY,11,0,7);
       X.strokeStyle=active?'rgba(87,199,173,.45)':'rgba(255,214,120,.4)';X.lineWidth=2;X.stroke();}
-    // 汉字叠在键帽上，不烧进素材
-    X.save();X.font='500 27px "PingFang SC","Microsoft YaHei",sans-serif';X.textAlign='center';X.textBaseline='middle';
-    X.lineWidth=4;X.strokeStyle='rgba(23,15,39,.8)';X.strokeText(b.label,b.x,b.y+dep+1);
-    X.fillStyle=active||fx>0?'#d8f5ea':'#ffe6b0';X.fillText(b.label,b.x,b.y+dep+1);X.restore();
+    // 工业铭牌：左「落」右「停」，一眼知道这键干嘛的
+    const cy=b.y+dep+1;
+    X.save();
+    X.fillStyle='rgba(18,11,30,.90)';rr(b.x-39,cy-23,78,46,9);X.fill();
+    X.strokeStyle=active||fx>0?C.teal:C.brass;X.lineWidth=2.5;rr(b.x-39,cy-23,78,46,9);X.stroke();
+    X.strokeStyle='rgba(217,164,65,.35)';X.lineWidth=1;rr(b.x-35,cy-19,70,38,7);X.stroke();
+    for(const dx of [-31,31]){X.beginPath();X.arc(b.x+dx,cy-15,2.2,0,7);X.fillStyle=C.brass;X.fill();}
+    // 辅助图示：落=向下箭头，停=双竖线
+    X.strokeStyle=active||fx>0?C.teal:C.brass;X.lineWidth=2.5;
+    if(b.label==='落'){X.beginPath();X.moveTo(b.x,cy-16);X.lineTo(b.x,cy-9);
+      X.moveTo(b.x-4,cy-12);X.lineTo(b.x,cy-8);X.lineTo(b.x+4,cy-12);X.stroke();}
+    else{X.beginPath();X.moveTo(b.x-4,cy-16);X.lineTo(b.x-4,cy-9);
+      X.moveTo(b.x+4,cy-16);X.lineTo(b.x+4,cy-9);X.stroke();}
+    X.font='500 30px "PingFang SC","Microsoft YaHei",sans-serif';X.textAlign='center';X.textBaseline='middle';
+    X.lineWidth=4;X.strokeStyle='rgba(10,6,20,.92)';X.strokeText(b.label,b.x,cy+7);
+    X.fillStyle=active||fx>0?'#d8f5ea':'#ffe6b0';X.fillText(b.label,b.x,cy+7);
+    X.restore();
   }
   if(!ST.handUsed&&b.label==='落'&&(ST.phase==='replay'||ST.phase==='play')){
     const bob=Math.sin(ST.t*3.4)*4;
