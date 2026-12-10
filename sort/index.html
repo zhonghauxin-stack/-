@@ -129,9 +129,25 @@ function shapePath(type,w,h,cx,cy){
   else if(type==='tri'){X.moveTo(cx,cy-h/2);X.lineTo(cx+w/2,cy+h/2);X.lineTo(cx-w/2,cy+h/2);X.closePath();}
   else X.rect(cx-w/2,cy-h/2,w,h);
 }
-function drawShape(type,w,h,cx,cy,fill,stroke,lw,alpha){
+// 很淡的木纹：几条暖褐细曲线 + 一个节疤，按类型/尺寸取相位，跟着物件走不会游动
+function woodGrain(type,w,h,cx,cy){
+  X.save();X.clip();
+  const s=(type.charCodeAt(0)+w)%5;
+  X.lineWidth=1.1;X.strokeStyle='rgba(140,102,64,.16)';
+  for(let i=0;i<4;i++){
+    const yy=cy-h/2+h*(0.2+i*0.2)+((s+i)%3-1)*1.5;
+    X.beginPath();X.moveTo(cx-w/2-3,yy);
+    X.bezierCurveTo(cx-w*0.2,yy-3.4-(s%2)*1.5,cx+w*0.16,yy+3.6,cx+w/2+3,yy-1.2);X.stroke();
+  }
+  X.strokeStyle='rgba(140,102,64,.14)';
+  X.beginPath();X.ellipse(cx-w*0.16+s*2,cy+h*0.12,5+s,2.2,0.25,0,7);X.stroke();
+  X.restore();
+}
+function drawShape(type,w,h,cx,cy,fill,stroke,lw,wood,alpha){
   X.save();if(alpha!==undefined)X.globalAlpha=alpha;
-  shapePath(type,w,h,cx,cy);X.fillStyle=fill;X.fill();X.strokeStyle=stroke;X.lineWidth=lw||2.5;X.stroke();X.restore();
+  shapePath(type,w,h,cx,cy);X.fillStyle=fill;X.fill();
+  if(wood){woodGrain(type,w,h,cx,cy);shapePath(type,w,h,cx,cy);}
+  X.strokeStyle=stroke;X.lineWidth=lw||2.5;X.stroke();X.restore();
 }
 function drawMonitor(){
   X.fillStyle='rgba(23,15,39,.94)';rr(MON.x,MON.y,MON.w,MON.h,12);X.fill();
@@ -374,11 +390,11 @@ function draw(){
   if(IMG.bg)X.drawImage(IMG.bg,0,0,VW,VH);else{X.fillStyle='#241a33';X.fillRect(0,0,VW,VH);}
   X.fillStyle='rgba(23,15,39,.42)';X.fillRect(0,0,VW,VH);
   drawMachine();drawMonitor();drawBelt();drawHopper();drawTop();
-  for(const it of ST.items)drawShape(it.type,it.w,it.h,it.x,it.y,'#efe0bd',C.brassDim,2.5);
+  for(const it of ST.items)drawShape(it.type,it.w,it.h,it.x,it.y,'#efe0bd',C.brassDim,2.5,true);
   for(const d of ST.drops){const k=Math.min(1,d.t/d.dur);
-    drawShape(d.type,d.w*(1-.3*k),d.h*(1-.3*k),d.x,d.y+(HOP.y+18-d.y)*k,'rgba(239,224,189,.95)',C.brass,3);}
+    drawShape(d.type,d.w*(1-.3*k),d.h*(1-.3*k),d.x,d.y+(HOP.y+18-d.y)*k,'rgba(239,224,189,.95)',C.brass,3,true);}
   for(const s of ST.spits){X.save();X.globalAlpha=1-s.t/0.6;X.translate(s.x,s.y-s.t*90);X.rotate(s.t*5);
-    drawShape(s.type,s.w,s.h,0,0,'rgba(239,224,189,.85)',C.brassDim,2.5);X.restore();}
+    drawShape(s.type,s.w,s.h,0,0,'rgba(239,224,189,.85)',C.brassDim,2.5,true);X.restore();}
   drawButton(BTN.drop,ST.btnFx.drop,false);
   drawButton(BTN.stop,ST.btnFx.stop,ST.paused);
   if(ST.emptyFx>0){X.beginPath();X.arc(BTN.drop.x,BTN.drop.y,BTN.drop.r+8+ST.emptyFx*20,0,7);
