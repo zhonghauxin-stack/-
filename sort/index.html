@@ -31,7 +31,7 @@ const RECT_VARIANTS=['rect0','rect1','rect2'];
 // 订单说的是「类」不是某个具体长宽比：需要矩形时，扁的、长的、方的矩形都算
 const NEEDS=['circle','tri','rect','half','rect','tri'];
 const NEED_TEXT={circle:'圆形',tri:'三角形',rect:'矩形',half:'半圆'};
-const TIME_LIMIT=40, TOTAL=30, BATCH=5, GAP_T=1.08, ORDERS=6, INTRO=5;
+const TIME_LIMIT=48, TOTAL=30, BATCH=5, GAP_T=1.08, ORDERS=6, INTRO=5, REST=1.5;
 const RECTS=[{w:96,h:54},{w:110,h:30},{w:124,h:26}];
 function rr(x,y,w,h,r){X.beginPath();X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath();}
 function text(s,x,y,sz,col,align){X.fillStyle=col;X.font=sz+'px "PingFang SC","Microsoft YaHei",sans-serif';X.textAlign=align||'left';X.textBaseline='middle';X.fillText(s,x,y);}
@@ -47,7 +47,8 @@ function makeRush(){
     const hit=need==='rect'?RECT_VARIANTS:[need];
     const others=TYPES.filter(t=>catOf(t)!==need);
     const type=(k%BATCH===1||k%BATCH===3)?hit[(k+grp)%hit.length]:others[(k+grp)%others.length];
-    arr.push({type,at:0.2+k*GAP_T});
+    // 每批之间留 REST 秒空窗：上一批收完、显示器换好新需求，新形状才上履带
+    arr.push({type,at:0.2+k*GAP_T+grp*REST});
   }
   return arr;
 }
@@ -321,9 +322,10 @@ function update(dt){
   ST.drops=ST.drops.filter(d=>d.t<d.dur);
   for(const p of ST.pops)p.t+=dt;ST.pops=ST.pops.filter(p=>p.t<0.9);
   for(const s of ST.spits)s.t+=dt;ST.spits=ST.spits.filter(s=>s.t<0.6);
-  // 每分拣 5 件换一张订单；跟着「已判定」走，显示器与落口里的图形始终同批
+  // 每分拣 5 件换一张订单；跟着「已判定」走，且等新批第一件出货才下新需求，
+  // 于是批间空窗里显示器仍是上一单，空窗结束「文字 + 新形状」一起出现
   const grp=Math.min(ORDERS-1,Math.floor(ST.sorted/BATCH));
-  if(grp!==ST.needIdx){ST.needIdx=grp;ST.need=NEEDS[grp%NEEDS.length];ST.monFx=0.6;}
+  if(grp!==ST.needIdx&&ST.spawned>grp*BATCH){ST.needIdx=grp;ST.need=NEEDS[grp%NEEDS.length];ST.monFx=0.6;}
   if(ST.sorted>=TOTAL){endRun('done');return;}
   if(ST.left<=0){endRun('time');return;}
 }
