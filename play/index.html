@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>小马魔法学院 · 试玩合集</title>
+<style>
+  :root{
+    --bg:#0d0a1c; --bg2:#171032; --card:rgba(255,255,255,.045);
+    --line:rgba(255,255,255,.11); --paper:#f2e8cf; --dim:#9a93b2;
+    --gold:#f0c868; --teal:#57c7ad; --violet:#a29bfe; --coral:#e07a5f;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    background:var(--bg);color:var(--paper);min-height:100vh;overflow-x:hidden;
+    background-image:
+      radial-gradient(1100px 620px at 12% -8%, rgba(162,155,254,.20), transparent 70%),
+      radial-gradient(900px 560px at 92% 8%, rgba(87,199,173,.13), transparent 70%),
+      radial-gradient(700px 700px at 50% 110%, rgba(240,200,104,.09), transparent 70%),
+      radial-gradient(1px 1px at 18% 22%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 72% 16%, rgba(255,255,255,.45), transparent),
+      radial-gradient(1px 1px at 38% 42%, rgba(255,255,255,.3), transparent),
+      radial-gradient(1px 1px at 88% 38%, rgba(255,255,255,.35), transparent),
+      radial-gradient(1px 1px at 8% 66%, rgba(255,255,255,.3), transparent);
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px 80px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:64px 0 34px;text-align:center;position:relative}
+  .kicker{display:inline-block;font-size:12px;letter-spacing:3px;color:var(--teal);
+    border:1px solid rgba(87,199,173,.4);border-radius:99px;padding:8px 18px;margin-bottom:22px}
+  h1{font-size:clamp(32px,6.2vw,58px);letter-spacing:4px;font-weight:700;
+    background:linear-gradient(100deg,#fff5dc 10%,var(--gold) 48%,#d9b8ff 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.25}
+  .sub{margin-top:16px;font-size:clamp(14px,2.4vw,17px);color:var(--dim);letter-spacing:1px;line-height:1.9}
+  .stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:28px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:10px 18px;font-size:13px;color:var(--dim)}
+  .stat b{color:var(--gold);font-size:18px;margin-right:6px;font-weight:600}
+
+  /* ---------- section ---------- */
+  .sec{margin-top:46px}
+  .sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+  .sec-h h2{font-size:20px;letter-spacing:2px;font-weight:600}
+  .sec-h .bar{width:5px;height:20px;border-radius:3px;background:var(--gold)}
+  .sec-h.v .bar{background:var(--teal)}
+  .sec-h .hint{font-size:12px;color:var(--dim);letter-spacing:.5px}
+
+  /* ---------- 主线大卡 ---------- */
+  .main{display:block;text-decoration:none;color:inherit;position:relative;overflow:hidden;
+    border:1px solid rgba(240,200,104,.32);border-radius:20px;padding:30px 32px;
+    background:linear-gradient(115deg,rgba(88,52,140,.62),rgba(33,24,66,.9) 62%,rgba(20,44,58,.82));
+    transition:transform .22s,border-color .22s,box-shadow .22s}
+  .main:hover,.main:focus-visible{transform:translateY(-3px);border-color:var(--gold);
+    box-shadow:0 18px 44px rgba(0,0,0,.4)}
+  .main:before{content:"";position:absolute;right:-60px;top:-90px;width:300px;height:300px;
+    border-radius:50%;background:radial-gradient(circle,rgba(240,200,104,.22),transparent 68%)}
+  .main .tag{font-size:11px;letter-spacing:2px;color:var(--gold);border:1px solid rgba(240,200,104,.45);
+    border-radius:99px;padding:5px 12px;display:inline-block}
+  .main h3{font-size:clamp(22px,3.6vw,30px);letter-spacing:2px;margin:16px 0 10px}
+  .main p{font-size:14px;color:#cfc6e0;line-height:1.9;max-width:640px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip{font-size:12px;color:#ded4f0;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.10);border-radius:8px;padding:6px 11px}
+  .go{display:inline-flex;align-items:center;gap:10px;margin-top:24px;font-size:15px;
+    letter-spacing:1px;color:#1a1226;background:var(--gold);border-radius:99px;padding:12px 26px;font-weight:600}
+  .main .go-arrow{font-size:18px}
+
+  /* ---------- 原型卡 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px}
+  .card{display:flex;flex-direction:column;text-decoration:none;color:inherit;position:relative;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;
+    transition:transform .22s,border-color .22s,background .22s}
+  .card:hover,.card:focus-visible{transform:translateY(-3px);border-color:rgba(87,199,173,.65);
+    background:rgba(87,199,173,.07)}
+  .card .num{font-size:12px;letter-spacing:2px;color:var(--teal)}
+  .card h3{font-size:19px;letter-spacing:1.5px;margin:10px 0 10px;font-weight:600}
+  .card .verb{font-size:13px;color:#cfc6e0;line-height:1.8;min-height:48px}
+  .card .kp{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 18px}
+  .card .kp span{font-size:11px;color:var(--teal);border:1px solid rgba(87,199,173,.3);
+    border-radius:6px;padding:4px 8px}
+  .card .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;
+    border-top:1px solid var(--line);padding-top:14px}
+  .card .state{font-size:11px;letter-spacing:1px;color:var(--dim)}
+  .card .arrow{font-size:19px;color:var(--teal)}
+  .badge{position:absolute;top:16px;right:16px;font-size:10px;letter-spacing:1px;
+    color:#1a1226;background:var(--gold);border-radius:99px;padding:4px 9px;font-weight:600}
+
+  /* ---------- 说明 / 页脚 ---------- */
+  .note{margin-top:46px;background:rgba(255,255,255,.035);border:1px solid var(--line);
+    border-radius:18px;padding:24px 26px}
+  .note h2{font-size:16px;letter-spacing:2px;margin-bottom:14px;color:var(--gold)}
+  .note ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 26px}
+  .note li{font-size:13px;color:#c5bdd6;line-height:1.8;padding-left:18px;position:relative}
+  .note li:before{content:"·";position:absolute;left:4px;color:var(--teal);font-weight:700}
+  .url{margin-top:22px;text-align:center;font-size:12px;color:#7b7393;word-break:break-all;line-height:2}
+  .url a{color:var(--teal);text-decoration:none}
+  .copy{display:block;margin:16px auto 0;font-family:inherit;font-size:13px;letter-spacing:1px;
+    color:var(--paper);background:transparent;border:1px solid var(--line);
+    border-radius:99px;padding:11px 24px;cursor:pointer;transition:border-color .2s,color .2s}
+  .copy:hover{border-color:var(--teal);color:var(--teal)}
+  @media(max-width:560px){
+    .hero{padding:44px 0 24px}.main{padding:24px 20px}.note{padding:20px}
+    .stat{padding:8px 12px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="kicker">北师大版 · 四年级下册 · 数学</div>
+    <h1>小马魔法学院</h1>
+    <p class="sub">试玩合集 · 主线冒险 + 棱角工坊玩法原型<br>一个入口，玩到目前做出来的全部关卡</p>
+    <div class="stats">
+      <div class="stat"><b>6</b>组章节</div>
+      <div class="stat"><b>22</b>关主线</div>
+      <div class="stat"><b>4</b>个几何原型</div>
+      <div class="stat"><b>0</b>外链依赖</div>
+    </div>
+  </div>
+
+  <section class="sec">
+    <div class="sec-h"><i class="bar"></i><h2>主线冒险</h2>
+      <span class="hint">马里奥式横版 · 打怪 + 扣血 + 知识 BOSS</span></div>
+    <a class="main" href="../pony-academy/">
+      <span class="tag">完整版 · 6 组任选</span>
+      <h3>小马魔法学院 · 四年级数学冒险</h3>
+      <p>从「小数峡谷」的小数点幽灵、奇偶字怪开始，一路打到镜塔、天平城、拼砖广场和统计图灯塔。
+         每组自带小怪、题库、灯和 BOSS，组与组互相独立，进去就能任选，不用先通关。</p>
+      <div class="chips">
+        <span class="chip">小数峡谷</span><span class="chip">棱角工坊</span>
+        <span class="chip">镜塔观测台</span><span class="chip">天平城</span>
+        <span class="chip">拼砖广场</span><span class="chip">统计图灯塔</span>
+      </div>
+      <span class="go">开始冒险 <span class="go-arrow">→</span></span>
+    </a>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h v"><i class="bar"></i><h2>棱角工坊 · 玩法原型</h2>
+      <span class="hint">图形分类 / 长度单位 · 无扣血、无限重挑</span></div>
+    <div class="grid">
+
+      <a class="card" href="../geometry/">
+        <div class="num">原型 01</div><h3>图纸一</h3>
+        <div class="verb">推直角、找边缘，把图形的边缘关系判出来。</div>
+        <div class="kp"><span>图形判断</span><span>边与角</span></div>
+        <div class="foot"><span class="state">早期原型 · 可玩</span><span class="arrow">→</span></div>
+      </a>
+
+      <a class="card" href="../sort/">
+        <div class="num">原型 02</div><h3>分拣室</h3>
+        <div class="verb">左下「落」、右下「停」，按大屏幕的需求把图形分拣完。</div>
+        <div class="kp"><span>图形分类</span><span>限时 20 秒 / 30 个</span></div>
+        <div class="foot"><span class="state">双表情结算 · 可玩</span><span class="arrow">→</span></div>
+      </a>
+
+      <a class="card" href="../catch/">
+        <div class="num">原型 03</div><h3>接物关</h3>
+        <div class="verb">冲天而降的形状，接住这一局要的那个。</div>
+        <div class="kp"><span>形状识别</span><span>接物选择</span></div>
+        <div class="foot"><span class="state">玩法原型 · 可玩</span><span class="arrow">→</span></div>
+      </a>
+
+      <a class="card" href="../farm/">
+        <span class="badge">最新</span>
+        <div class="num">原型 04</div><h3>农场的工坊</h3>
+        <div class="verb">小猫小猪的委托：60 秒看尺寸图纸、米/厘米选料、盖好房子挡住狼。</div>
+        <div class="kp"><span>米与厘米</span><span>四边形的食物</span><span>尺寸即玩法</span></div>
+        <div class="foot"><span class="state">4 关委托链 · 可玩</span><span class="arrow">→</span></div>
+      </a>
+
+    </div>
+  </section>
+
+  <div class="note">
+    <h2>体验提示</h2>
+    <ul>
+      <li>手机建议横屏体验；几何组原型都是拖拽 / 按住松手的操作。</li>
+      <li>各入口互相独立，进度存在各自的浏览器里，不共享存档，方便分开给测试人员体验。</li>
+      <li>主线考四下整册六个单元；几何原型只考「图形分类」和「米 / 厘米」两个维度。</li>
+      <li>几何组不启用红心、不扣血、不 GameOver：失败只是本局分镜，可以无限重挑。</li>
+      <li>全部页面零外链、素材内嵌，断网也能打开；本合集只做导航，不改任何已有游戏。</li>
+    </ul>
+    <button class="copy" id="copy">复制合集链接</button>
+    <div class="url">https://zhonghauxin-stack.github.io/-/play/<br>
+      <a href="../">← 返回作品集首页</a></div>
+  </div>
+
+</div>
+<script>
+  document.getElementById('copy').addEventListener('click', function () {
+    var u = location.href, el = this;
+    var done = function () { el.textContent = '已复制 ✓'; setTimeout(function(){ el.textContent = '复制合集链接'; }, 1800); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(u).then(done, function () { el.textContent = u; });
+    } else {
+      var t = document.createElement('textarea'); t.value = u; document.body.appendChild(t);
+      t.select(); try { document.execCommand('copy'); done(); } catch (e) { el.textContent = u; }
+      document.body.removeChild(t);
+    }
+  });
+</script>
+</body>
+</html>
