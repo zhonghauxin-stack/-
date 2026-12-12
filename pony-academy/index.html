@@ -180,6 +180,15 @@ body:has(#knob.on) #zoneleft::before{border-color:rgba(255,214,244,.66)}
   #bQuiz{width:62px;height:62px;font-size:15px;right:104px;bottom:calc(env(safe-area-inset-bottom) + 160px)}
 }
 
+/* ---------- 玩法原型弹层：底层逻辑不通，入口和返回在主线里闭环 ---------- */
+#protoOverlay{position:fixed;inset:0;z-index:60;background:#0b0714;display:flex;flex-direction:column}
+#protoBar{flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 16px;background:#170f27;color:#ffe9fa;font-size:13px;letter-spacing:.04em;
+  border-bottom:1px solid rgba(255,233,250,.15)}
+#protoClose{flex:0 0 auto;font:inherit;font-size:12px;color:#170f27;background:#ffd479;
+  border:0;border-radius:99px;padding:8px 16px;cursor:pointer}
+#protoFrame{flex:1;width:100%;border:0;background:#0b0714}
+
 </style>
 </head>
 <body data-scene="title">
@@ -200,6 +209,12 @@ body:has(#knob.on) #zoneleft::before{border-color:rgba(255,214,244,.66)}
 <div id="card" class="hidden"></div>
 <div id="rotate">把手机横过来<br><span>横屏玩更顺手</span></div>
 
+<div id="protoOverlay" class="hidden">
+  <div id="protoBar"><span id="protoName"></span><button id="protoClose">× 回主线地图</button></div>
+  <iframe id="protoFrame" title="玩法原型" allowfullscreen></iframe>
+</div>
+
+<script>window.PLAY_PORTS=[{"id":"geometry-1","name":"图纸一","chapter":"shape","dir":"geometry"},{"id":"sort-room","name":"分拣室","chapter":"shape","dir":"sort"},{"id":"catch-shapes","name":"接物关","chapter":"shape","dir":"catch"},{"id":"farm-workshop","name":"农场的工坊","chapter":"shape","dir":"farm"}];</script>
 <script>
 'use strict';
 
@@ -390,6 +405,7 @@ bindBtn('bQuiz', pressQuiz);
 window.addEventListener('keydown', e => {
   if (e.repeat) return;
   initAudio();
+  if (e.code === 'Escape' && $('protoOverlay') && !$('protoOverlay').classList.contains('hidden')) { closeProto(); return; }
   if (e.code === 'Escape' && S.scene === 'map' && S.chapter !== null) { S.chapter = null; return; }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') IN.ax = -1;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') IN.ax = 1;
@@ -4434,6 +4450,29 @@ function drawTitle() {
   X.restore();
 }
 
+/* ---------------- 玩法原型入口：挂进主线，但底层各玩各的 ----------------
+   PLAY_PORTS 由 _off.js 构建时从 _pages/play/levels.js 注入，清单仍是唯一真源。
+   点开用 iframe 弹层加载独立原型 HTML，关掉就回主线地图；原型一行都不用改。 */
+const PLAY_PORTS = window.PLAY_PORTS || [];
+function protoCards() {
+  return PLAY_PORTS.map((p, i) => ({ p, x: 30 + i * 234, y: 488, w: 222, h: 34 }));
+}
+function protoBase() {
+  return location.protocol === 'file:' ? 'https://zhonghauxin-stack.github.io/-/' : '../';
+}
+function openProto(p) {
+  const ov = $('protoOverlay'); if (!ov) return;
+  $('protoName').textContent = '棱角工坊 · ' + p.name + '（玩法原型，关掉就回主线）';
+  $('protoFrame').src = protoBase() + p.dir + '/?from=main';
+  ov.classList.remove('hidden');
+}
+function closeProto() {
+  const ov = $('protoOverlay'); if (!ov) return;
+  ov.classList.add('hidden');
+  $('protoFrame').src = 'about:blank';
+}
+if ($('protoClose')) $('protoClose').addEventListener('click', closeProto);
+
 /* ---------------- 地图：一级世界地图 / 二级关卡页 ----------------
    S.chapter === null 显示所有模块组；选中后复用原来的关卡节点页。
    组与组独立：一级页不做任何前置解锁，只有组内关卡才线性解锁。 */
@@ -4528,7 +4567,25 @@ function drawChapterMap() {
   X.textAlign = 'center';
   X.font = '400 12px "PingFang SC",sans-serif';
   X.fillStyle = 'rgba(255,233,250,0.45)';
-  X.fillText('点模块组进入 · 组内关卡依次解锁，各组进度互不干扰', VW / 2, VH - 24);
+  X.fillText('点模块组进入 · 组内关卡依次解锁，各组进度互不干扰', VW / 2, 118);
+  if (PLAY_PORTS.length) {
+    X.fillStyle = 'rgba(159,240,216,0.72)';
+    X.font = '600 12px "PingFang SC",sans-serif';
+    X.fillText('棱角工坊 · 玩法原型（点开即玩，关掉就回主线）', VW / 2, 476);
+    for (const card of protoCards()) {
+      const p = card.p, x = card.x, y = card.y, w = card.w, h = card.h;
+      X.fillStyle = 'rgba(159,240,216,0.10)';
+      X.strokeStyle = 'rgba(159,240,216,0.55)';
+      X.lineWidth = 1.4;
+      rrect(x, y, w, h, 9); X.fill(); X.stroke();
+      X.fillStyle = '#d8fff2';
+      X.font = '600 13px "PingFang SC",sans-serif';
+      X.fillText(p.name, x + w / 2, y + h / 2 + 5);
+      X.fillStyle = 'rgba(159,240,216,0.8)';
+      X.font = '400 11px "PingFang SC",sans-serif';
+      X.fillText('▶', x + w - 16, y + h / 2 + 4);
+    }
+  }
   X.restore();
   drawToast();
 }
@@ -4680,6 +4737,9 @@ function handleTap(x, y) {
   }
   if (S.scene === 'map') {
     if (S.chapter === null) {
+      for (const card of protoCards()) {
+        if (inBox(card, x, y)) { openProto(card.p); return; }
+      }
       for (const card of chapterCards()) {
         if (x > card.x && x < card.x + card.w && y > card.y && y < card.y + card.h) {
           if (!card.c.ready) { toast('还在建造', card.c.name + ' · 下一批就开', 1.8); return; }
