@@ -35,6 +35,9 @@ const REST=1.5;
 const WOLF_HOME=76, WOLF_DOOR=390, WOLF_SPEED=11;
 const SCALE=0.42;           // 每厘米对应的像素：房子按所选件的真实比例长出来
 const ACTOR_H=140;          // 角色身高 140cm，门矮于它就进不去
+// 房子共用一套坐标：中轴 + 地基，所有部件都从这两个基准推出来。
+// 尺寸选错只是「长歪了尺寸」，不该让房子整体歪到一边去。
+const HOUSE_CX=514, GROUND=430, WIN_OFF=.32, WIN_TOP=.28;
 const LEVELS=[
   {id:0,title:'小猫要形状',sub:'认出要的形状',npc:'cat',kind:'order'},
   {id:1,title:'小猪要四边形食物',sub:'按住食物拖进餐盒',npc:'pig',kind:'order'},
@@ -56,12 +59,13 @@ const PLAN={                       // 单位 cm；图纸按这些数值画，孩
   win:{w:80,h:80},
   roof:{w:400,h:150}
 };
+// 槽位只留身份，位置一律由 frameOf() / partRect() 从统一坐标系算（不再存绝对锚点）
 const SLOTS=[
-  {id:'wall',x:414,y:296,w:196,h:142,anchor:[430,430],mode:'rect',name:'大矩形墙'},
-  {id:'roof',x:414,y:226,w:196,h:70,anchor:[514,304],mode:'tri',name:'大三角屋顶'},
-  {id:'door',x:480,y:340,w:66,h:94,anchor:[493,430],mode:'rect',name:'小矩形门'},
-  {id:'winL',x:438,y:312,w:48,h:48,anchor:[452,362],mode:'rect',name:'左窗'},
-  {id:'winR',x:542,y:312,w:48,h:48,anchor:[552,362],mode:'rect',name:'右窗'}
+  {id:'wall',mode:'rect'},
+  {id:'roof',mode:'tri'},
+  {id:'door',mode:'rect'},
+  {id:'winL',mode:'rect'},
+  {id:'winR',mode:'rect'}
 ];
 // 料场件：米/厘米混标，孩子得先换算才知道 400cm 就是 4m
 // 判定只比尺寸（sizeOK），不写死 ok；选错也能放，房子会按真实尺寸长歪
@@ -89,6 +93,23 @@ function piece(id){return PIECES.find(p=>p.id===id);}
 function slotGroup(slot){return slot==='winL'||slot==='winR'?'win':slot;}
 function sameSlot(a,b){return a===b||(slotGroup(a)==='win'&&slotGroup(b)==='win');}  // 两扇窗同规格，可互换
 function planOf(slot){return PLAN[slotGroup(slot)];}
+/* 统一坐标系：以「已装墙」的实际宽高（没装就用图纸默认）定出中轴/墙顶/地基，
+   门窗屋顶全部按这套基准摆，所以不合图纸的房子也照样是正的、左右对称的。 */
+function houseGeom(){
+  const w=ST.built.wall;
+  const ww=(w?w.w:PLAN.wall.w)*SCALE,wh=(w?w.h:PLAN.wall.h)*SCALE;
+  return {cx:HOUSE_CX,ground:GROUND,ww,wh,top:GROUND-wh};
+}
+function frameOf(slot){                  // 目标框（点击热区 + 虚线轮廓），跟着墙宽一起走
+  const g=houseGeom(),s=slotGroup(slot);
+  if(s==='wall')return{x:g.cx-g.ww/2-16,y:g.top-8,w:g.ww+34,h:g.wh+16};
+  if(s==='roof'){const w=PLAN.roof.w*SCALE,h=PLAN.roof.h*SCALE;
+    return{x:g.cx-w/2-16,y:g.top-h-15,w:w+32,h:h+15};}
+  if(s==='door'){const w=PLAN.door.w*SCALE,h=PLAN.door.h*SCALE;
+    return{x:g.cx-w/2-12,y:g.ground-h-6,w:w+24,h:h+10};}
+  const nw=PLAN.win.w*SCALE,nh=PLAN.win.h*SCALE,side=slot==='winR'?1:-1;
+  return{x:g.cx+side*g.ww*WIN_OFF-nw/2-10,y:g.top+g.wh*WIN_TOP-8,w:nw+20,h:nh+16};
+}
 /* 唯一的新维度：尺寸。图纸用米、料场米/厘米混标，比 cm 数值 */
 function sizeOK(slot,p){
   if(!p||!sameSlot(p.slot,slot))return false;
@@ -102,7 +123,8 @@ const ST={
   order:{need:'',text:'',goal:3,got:0,pool:[],bump:0,bumpIdx:-1,held:-1,drag:null,winT:0},
   picks:[],tray:[],built:{},sel:null,drag:null,placedOnce:{},bump:null,growT:0,
   wolfX:WOLF_HOME,wolfPause:0,wolfLeave:false,winT:0,
-  failT:0,failCount:0,failTitle:'',failWhy:'',pushCount:0,cardT:0,stars:0,card:false
+  failT:0,failCount:0,failTitle:'',failWhy:'',pushCount:0,cardT:0,stars:0,card:false,
+  blueprintOK:true,fitCount:0,areaRatio:1,bigBonus:false,medal:false,scoreReason:''
 };
 window.__farm=ST;
 
@@ -127,6 +149,7 @@ function beginBuild(){
   for(const p of ST.tray)p.used=false;
   ST.sel=null;ST.drag=null;ST.bump=null;ST.placedOnce={};
   ST.wolfX=WOLF_HOME;ST.wolfPause=0;ST.wolfLeave=false;ST.winT=0;
+  ST.bigBonus=false;ST.areaRatio=1;ST.blueprintOK=true;ST.fitCount=0;ST.scoreReason='';
 }
 function nextSlot(){return SLOTS.find(s=>!ST.built[s.id]);}
 function allBuilt(){return SLOTS.every(s=>!!ST.built[s.id]);}
@@ -138,9 +161,12 @@ function place(slot,p){
   if(!ST.placedOnce[slot]){ST.placedOnce[slot]=true;ST.wolfPause=REST;}   // 装/卸反复横跳不能刷狼的喘息
   // 装完不再自动结算：玩家自己点「确认盖好」，狼到门口前决定
 }
-function partRect(slot,p){               // 已装件真实绘制包围盒（屋顶实际画得比槽框低）
-  const s=SLOTS.find(q=>q.id===slot),w=p.w*SCALE,h=p.h*SCALE;
-  return {x:s.anchor[0]-(s.mode==='tri'?w/2:0),y:s.anchor[1]-h,w,h};
+function partRect(slot,p){               // 已装件真实绘制包围盒，由统一坐标系推出
+  const g=houseGeom(),w=p.w*SCALE,h=p.h*SCALE,cx=g.cx,s=slotGroup(slot);
+  if(s==='wall'||s==='door')return{x:cx-w/2,y:g.ground-h,w,h};   // 贴地、居中
+  if(s==='roof')return{x:cx-w/2,y:g.top-h,w,h};                   // 三角外接框，尖顶对准中轴
+  const side=slot==='winR'?1:-1;
+  return{x:cx+side*g.ww*WIN_OFF-w/2,y:g.top+g.wh*WIN_TOP,w,h};    // 两窗按墙宽对称分开
 }
 function builtAt(v){                     // 重叠时取最小，别让墙把门窗吞掉
   let hit=null,area=Infinity;
@@ -161,7 +187,12 @@ function takeOff(slot){                  // 容错：装上去的还能拿下来
 function confirmBuild(){                       // 结算时机交给玩家
   if(ST.scene!=='build'||!allBuilt())return false;
   const why=checkHouse();
-  if(why===''){ST.wolfLeave=true;ST.winT=1.6;}
+  if(why===''){
+    ST.wolfLeave=true;ST.winT=1.6;
+    const w=ST.built.wall;
+    ST.areaRatio=w?(w.w*w.h)/(PLAN.wall.w*PLAN.wall.h):1;
+    ST.bigBonus=ST.areaRatio>=1.5;         // 盖大了：单独给勋章，绝不加进星星里
+  }
   else{ST.failTitle='进不去 · 被大灰狼抓走了';ST.failWhy=why;ST.failT=3.2;ST.scene='fail';}
   return true;
 }
@@ -187,7 +218,13 @@ function toPickAgain(){                        // 失败只在这一局：不扣
 function finish(){
   ST.scene='card';ST.card=true;ST.cardT=0;
   const allRight=SLOTS.every(s=>sizeOK(s.id,ST.built[s.id]));
-  ST.stars=(allRight&&ST.failCount===0&&ST.elapsed<=PAR_TIME)?5:(ST.failCount>=3?1:3);
+  ST.blueprintOK=allRight;
+  ST.fitCount=SLOTS.filter(s=>sizeOK(s.id,ST.built[s.id])).length;
+  // 两条独立的轴：能不能用（confirmBuild 已经判过）/ 像不像图纸（决定能不能满分）
+  ST.stars=allRight?(ST.failCount===0&&ST.elapsed<=PAR_TIME?5:3):(ST.failCount>=3?1:3);
+  ST.scoreReason=allRight?(ST.stars===5?'尺寸全对上图纸，一次盖成':'图纸对上了，但慢了 / 被抓走过一次')
+    :'房子能用，但不是图纸那栋 → 最多 3 星';
+  if(ST.bigBonus)ST.medal=true;             // 勋章是额外收藏，和星星分开记
   ST.levelStars[ST.level]=Math.max(ST.levelStars[ST.level],ST.stars);
   ST.done[ST.level]=true;
 }
@@ -229,8 +266,10 @@ function toV(e){const r=CV.getBoundingClientRect();return{x:(e.clientX-r.left)*(
 function inBox(v,b){return v.x>=b.x&&v.x<=b.x+b.w&&v.y>=b.y&&v.y<=b.y+b.h;}
 function cardAt(v){return LEVELS.find((L,i)=>inBox(v,{x:48+i*222,y:172,w:206,h:250}));}
 function slotAt(v){                     // 门窗槽嵌在墙槽里：重叠时取面积最小的未装槽，别让大墙框抢点击
-  const hits=SLOTS.filter(s=>inBox(v,s)&&!ST.built[s.id]);
-  return hits.length?hits.reduce((a,b)=>b.w*b.h<a.w*a.h?b:a):null;
+  const hits=SLOTS.filter(s=>inBox(v,frameOf(s.id))&&!ST.built[s.id]);
+  return hits.length?hits.reduce((a,b)=>{
+    const A=frameOf(a.id),B=frameOf(b.id);return B.w*B.h<A.w*A.h?b:a;
+  }):null;
 }
 function trayAt(v){const i=Math.floor((v.x-56)/152);return(i>=0&&i<ST.tray.length&&v.y>466&&v.y<530)?ST.tray[i]:null;}
 function pickAt(v){const i=Math.floor((v.x-60)/172),j=Math.floor((v.y-222)/96);
@@ -331,7 +370,7 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'){toMap();return;}
   if((e.key==='Enter'||e.key===' ')&&ST.scene==='look'){beginPick();e.preventDefault();}
 });
-function api(){return{sizeOK,checkHouse,enterLevel,beginPick,beginBuild,place,confirmBuild,takeOff,builtAt,partRect,toPickAgain,matchOrder,putInBox,orderCell,orderWin,finish,toMap,nextSlot,allBuilt};}
+function api(){return{sizeOK,checkHouse,enterLevel,beginPick,beginBuild,place,confirmBuild,takeOff,builtAt,partRect,toPickAgain,matchOrder,putInBox,orderCell,orderWin,finish,toMap,nextSlot,allBuilt,houseGeom,frameOf};}
 window.__farmApi=api();
 
 /* ---------- 绘制工具 ---------- */
@@ -407,6 +446,11 @@ function drawMap(){
     if(L.locked)text('？',cx,250,64,C.brassDim,'center');
     else if(L.npc==='cat'){X.save();X.translate(cx-126,250-100);drawCat();X.restore();}
     else if(IMG.pig)drawPig(cx,318,138);   // 全身小猪连帽子带脚都放进卡片，别再被卡片上沿切掉头顶
+    if(i===2&&ST.medal){                   // 大房子勋章挂在委托卡上，回农场也看得见
+      X.fillStyle=C.brass;X.beginPath();X.arc(b.x+b.w-26,b.y+26,15,0,7);X.fill();
+      starPath(b.x+b.w-26,b.y+26,9,'#3a2b20');
+      text('大房子',b.x+b.w-26,b.y+50,11,C.brass,'center');
+    }
     text((i+1)+' · '+L.title,cx,340,17,C.paper,'center');
     text(L.sub,cx,368,13,C.brass,'center');
     if(L.locked)text('即将开放',cx,398,14,C.brassDim,'center');
@@ -612,20 +656,19 @@ function drawPick(){
 
 /* ---------- 搭起来：房子按所选件真实比例长出来 ---------- */
 function drawBuiltPart(slot,p){
-  const s=SLOTS.find(q=>q.id===slot),w=p.w*SCALE,h=p.h*SCALE;
-  const tri=s.mode==='tri',x=s.anchor[0]-(tri?w/2:0),y=s.anchor[1]-h;
-  const cx=tri?s.anchor[0]:x+w/2,cy=y+h/2;
+  const r=partRect(slot,p),tri=slotGroup(slot)==='roof';
+  const x=r.x,y=r.y,w=r.w,h=r.h,cx=x+w/2,cy=y+h/2;
   X.save();X.beginPath();
-  if(tri){X.moveTo(s.anchor[0],y);X.lineTo(s.anchor[0]-w/2,s.anchor[1]);X.lineTo(s.anchor[0]+w/2,s.anchor[1]);X.closePath();}
+  if(tri){X.moveTo(cx,y);X.lineTo(x+w,y+h);X.lineTo(x,y+h);X.closePath();}
   else X.rect(x,y,w,h);
   X.fillStyle=tri?MAT.roof:MAT[slotGroup(slot)];X.fill();
   X.strokeStyle=C.teal;X.lineWidth=2;X.stroke();
   X.clip();material(slotGroup(slot),x,y,w,h,cx,cy);X.restore();
   text(p.label,cx,y-9,11,C.teal,'center');
-  text('↩',tri?s.anchor[0]+w/2-7:x+w-8,y+10,13,'rgba(74,58,44,.8)','center');
-  if(ST.growT>0){
+  text('↩',x+w-8,y+10,13,'rgba(74,58,44,.8)','center');
+  if(ST.growT>0){const f=frameOf(slot);
     X.strokeStyle='rgba(87,199,173,'+(ST.growT/0.6)+')';X.lineWidth=3;
-    rr(s.x-5,s.y-5,s.w+10,s.h+10,9);X.stroke();
+    rr(f.x-5,f.y-5,f.w+10,f.h+10,9);X.stroke();
   }
 }
 function drawBuildScene(){
@@ -638,11 +681,11 @@ function drawBuildScene(){
   const hover=ST.drag&&ST.drag.moved?slotAt({x:ST.drag.x,y:ST.drag.y}):null;
   SLOTS.forEach(s=>{
     if(ST.built[s.id])return;
-    const on=hover&&hover.id===s.id;
+    const on=hover&&hover.id===s.id,f=frameOf(s.id);
     // 只画形状轮廓（矩形 / 三角），不写「窗」「门」、不编号：对着图纸自己摆
     X.beginPath();
-    if(s.mode==='tri'){X.moveTo(s.x+s.w/2,s.y);X.lineTo(s.x+s.w,s.y+s.h);X.lineTo(s.x,s.y+s.h);X.closePath();}
-    else rr(s.x,s.y,s.w,s.h,6);
+    if(s.mode==='tri'){X.moveTo(f.x+f.w/2,f.y);X.lineTo(f.x+f.w,f.y+f.h);X.lineTo(f.x,f.y+f.h);X.closePath();}
+    else rr(f.x,f.y,f.w,f.h,6);
     if(on){X.fillStyle='rgba(87,199,173,.18)';X.fill();}   // 空槽只留虚线轮廓，别画得像已装好的灰块
     X.setLineDash([7,5]);X.strokeStyle=on?C.teal:'rgba(239,224,189,.8)';X.lineWidth=on?3:1.8;
     X.stroke();X.setLineDash([]);
@@ -669,7 +712,7 @@ function drawBuild(){
     X.restore();
   });
   if(ST.wolfPause>0)text('装上一块 · 狼停一步',480,72,15,C.teal,'center');
-  if(ST.wolfLeave)text('尺寸刚刚好，狼转身走掉',480,72,17,C.teal,'center');
+  if(ST.wolfLeave)text(ST.bigBonus?'好大的房子！狼转身走掉':'尺寸刚刚好，狼转身走掉',480,72,17,C.teal,'center');
   // 拖拽中的料跟着手走：只给状态反馈，不指路、不喂答案
   if(ST.drag&&ST.drag.moved){
     const d=ST.drag;
@@ -711,7 +754,7 @@ function drawFail(){
   if(g){const h=110,w=g.width*h/g.height;X.drawImage(g,700-w/2,330-h,w,h);}
   if(ST.failWhy.includes('门太矮')&&IMG.pig){       // 小猪去推那扇 30cm 的门，钻不进去
     const h=70,w=IMG.pig.width*h/IMG.pig.height;
-    X.drawImage(IMG.pig,493-w/2,430-h,w,h);
+    X.drawImage(IMG.pig,HOUSE_CX-w/2,GROUND-h,w,h);
     text('×',513,352,28,C.coral,'center');
   }
   X.fillStyle='rgba(24,16,30,.82)';rr(230,470,500,34,14);X.fill();
@@ -724,12 +767,29 @@ function drawCard(){
   X.fillStyle='rgba(30,22,38,.97)';rr(160,64,640,412,18);X.fill();
   X.strokeStyle=ST.stars===5?C.brass:C.brassDim;X.lineWidth=3;rr(160,64,640,412,18);X.stroke();
   const g=girlFace();if(g){const h=260,w=g.width*h/g.height;X.drawImage(g,196,180,w,h);}
-  text(ST.stars===5?'房子落成 · 尺寸刚刚好':(ST.stars>=3?'干得不错':'再接再厉'),480,124,30,C.paper,'center');
-  for(let k=0;k<5;k++)starPath(370+k*52,206,22,ST.cardT>k*0.13+0.2?C.brass:'rgba(217,164,65,.2)');
-  const allRight=SLOTS.every(s=>sizeOK(s.id,ST.built[s.id]));
-  text(allRight?'1 米 = 100 厘米，全部挑对了':'尺寸刚刚好，房子能用',480,268,20,C.teal,'center');
-  text('用时 '+ST.elapsed.toFixed(1)+' 秒 · 被抓走 '+ST.failCount+' 次',480,312,16,C.paper,'center');
-  text('5 星：42 秒内盖好、一次没被抓走',480,346,15,C.brass,'center');
+  const title=ST.blueprintOK?(ST.stars===5?'房子落成 · 尺寸刚刚好':'房子落成 · 图纸对上了')
+    :(ST.bigBonus?'盖了间大房子！但不是图纸那栋':'房子能用 · 和图纸不太一样');
+  text(title,480,124,29,C.paper,'center');
+  for(let k=0;k<5;k++)starPath(370+k*52,196,22,ST.cardT>k*0.13+0.2?C.brass:'rgba(217,164,65,.2)');
+  // 两条轴分开写：能用是能用，像图纸是像图纸，别混成一句「尺寸刚刚好」
+  X.fillStyle='rgba(20,14,28,.72)';rr(350,232,420,104,12);X.fill();
+  X.strokeStyle=C.brassDim;X.lineWidth=1.5;rr(350,232,420,104,12);X.stroke();
+  X.fillStyle=C.teal;X.beginPath();X.arc(374,258,9,0,7);X.fill();
+  text('✓',374,258,13,'#241a33','center');
+  text('挡住狼了 · 房子能用',566,258,18,C.teal,'center');
+  X.fillStyle=ST.blueprintOK?C.teal:C.coral;X.beginPath();X.arc(374,288,9,0,7);X.fill();
+  text(ST.blueprintOK?'✓':'!',374,288,13,'#241a33','center');
+  text(ST.blueprintOK?'5 件尺寸全对上图纸':'尺寸只对上 '+ST.fitCount+' / 5 件 · 不给满分',
+    566,288,16,ST.blueprintOK?C.teal:C.coral,'center');
+  text(ST.scoreReason,560,316,14,C.brass,'center');
+  if(ST.bigBonus){                              // 奖励盖大房子，但明确「另算，不加星」
+    X.fillStyle='rgba(217,164,65,.16)';rr(350,344,420,30,15);X.fill();
+    X.strokeStyle=C.brass;X.lineWidth=1.6;rr(350,344,420,30,15);X.stroke();
+    starPath(374,359,9,C.brass);
+    text('大房子勋章 · 面积 ×'+ST.areaRatio.toFixed(1)+'（另算收藏，不加星）',566,359,14,C.brass,'center');
+  }
+  text('用时 '+ST.elapsed.toFixed(1)+' 秒 · 被抓走 '+ST.failCount+' 次',480,394,15,C.paper,'center');
+  text('5 星：按图纸尺寸盖好 + 42 秒内 + 一次没被抓走',480,424,14,C.brass,'center');
   btn(398,452,164,52,'回农场',true);
 }
 
