@@ -46,11 +46,11 @@ const ORDERS=[
   {need:'quad',text:'四边形',goal:3,pool:['quad','para','rect','trap','tri','pent','circle','curve']}
 ];
 // 图纸口径（单位 cm）：1 大矩形墙 + 1 小矩形门 + 2 小矩形窗 + 1 大三角屋顶
-const PLAN={                       // 图纸只给形状 + 尺寸，不写「墙/门/窗/屋顶」名称
-  wall:{w:400,h:300,text:'4m × 3m'},
-  door:{w:100,h:200,text:'1m × 2m'},
-  win:{w:80,h:80,text:'0.8m × 0.8m × 2'},
-  roof:{w:400,h:150,text:'底 4m 高 1.5m'}
+const PLAN={                       // 单位 cm；图纸按这些数值画，孩子数格子自己判断尺寸
+  wall:{w:400,h:300},
+  door:{w:100,h:200},
+  win:{w:80,h:80},
+  roof:{w:400,h:150}
 };
 const SLOTS=[
   {id:'wall',x:414,y:296,w:196,h:142,anchor:[430,430],mode:'rect',name:'大矩形墙'},
@@ -408,38 +408,71 @@ function drawOrder(){
   text(pig?'点形状拿起，再点小猪的料箱放进去 · 四边形有四种长相':'点一下需要的形状，收够 3 个就交单',480,468,16,C.paper,'center');
 }
 
-/* ---------- 带尺寸的图纸（60 秒） ---------- */
+/* ---------- 图纸：方格纸（1 格 = 1 米），自己数格子判断尺寸 ---------- */
 function drawBlueprint(x,y,w,h,small){
   X.fillStyle='#20364a';rr(x,y,w,h,10);X.fill();
   X.strokeStyle=C.brass;X.lineWidth=2;rr(x,y,w,h,10);X.stroke();
-  X.strokeStyle='rgba(217,164,65,.22)';X.lineWidth=1;
-  for(let gx=x+16;gx<x+w;gx+=22){X.beginPath();X.moveTo(gx,y+8);X.lineTo(gx,y+h-8);X.stroke();}
-  for(let gy=y+16;gy<y+h;gy+=22){X.beginPath();X.moveTo(x+8,gy);X.lineTo(x+w-8,gy);X.stroke();}
-  const s=small?.42:1;
-  X.save();X.translate(x+w/2,y+h/2);X.scale(s,s);
-  X.strokeStyle=C.paper;X.lineWidth=small?4:2;
-  X.beginPath();X.moveTo(-100,80);X.lineTo(-100,-10);X.lineTo(0,-80);X.lineTo(100,-10);X.lineTo(100,80);X.closePath();X.stroke();
-  X.beginPath();X.moveTo(-20,80);X.lineTo(-20,20);X.lineTo(20,20);X.lineTo(20,80);X.stroke();
-  X.beginPath();X.rect(-72,-2,34,30);X.rect(38,-2,34,30);X.stroke();
-  X.strokeStyle=C.teal;X.lineWidth=small?4:2.5;
-  X.beginPath();X.moveTo(-100,-10);X.lineTo(0,-80);X.lineTo(100,-10);X.stroke();
+  X.save();X.beginPath();rr(x,y,w,h,10);X.clip();
+  if(small){                                  // 缩略图只作动线锚点，不需要刻度
+    X.strokeStyle='rgba(217,164,65,.22)';X.lineWidth=1;
+    for(let gx=x+16;gx<x+w;gx+=22){X.beginPath();X.moveTo(gx,y+8);X.lineTo(gx,y+h-8);X.stroke();}
+    for(let gy=y+16;gy<y+h;gy+=22){X.beginPath();X.moveTo(x+8,gy);X.lineTo(x+w-8,gy);X.stroke();}
+    X.save();X.translate(x+w/2,y+h/2);X.scale(.42,.42);
+    X.strokeStyle=C.paper;X.lineWidth=4;
+    X.beginPath();X.moveTo(-100,80);X.lineTo(-100,-10);X.lineTo(0,-80);X.lineTo(100,-10);X.lineTo(100,80);X.closePath();X.stroke();
+    X.beginPath();X.moveTo(-20,80);X.lineTo(-20,20);X.lineTo(20,20);X.lineTo(20,80);X.stroke();
+    X.beginPath();X.rect(-72,-2,34,30);X.rect(38,-2,34,30);X.stroke();
+    X.strokeStyle=C.teal;X.lineWidth=4;
+    X.beginPath();X.moveTo(-100,-10);X.lineTo(0,-80);X.lineTo(100,-10);X.stroke();
+    X.restore();
+  }else{
+    const G=48,cx=x+w/2,gy=y+h-104;          // 1 格 = 1 米
+    X.strokeStyle='rgba(217,164,65,.2)';X.lineWidth=1;
+    for(let i=-8;i<=8;i++){const gx=cx+i*G;
+      X.beginPath();X.moveTo(gx,y+8);X.lineTo(gx,y+h-8);X.stroke();}
+    for(let j=-8;j<=8;j++){const gyy=gy-j*G;
+      X.beginPath();X.moveTo(x+8,gyy);X.lineTo(x+w-8,gyy);X.stroke();}
+    X.strokeStyle='rgba(217,164,65,.36)';X.lineWidth=1.6;   // 每 4 格一条粗线
+    for(let i=-8;i<=8;i+=4){const gx=cx+i*G;
+      X.beginPath();X.moveTo(gx,y+8);X.lineTo(gx,y+h-8);X.stroke();}
+    for(let j=-8;j<=8;j+=4){const gyy=gy-j*G;
+      X.beginPath();X.moveTo(x+8,gyy);X.lineTo(x+w-8,gyy);X.stroke();}
+    X.fillStyle='rgba(217,164,65,.85)';X.font='11px "PingFang SC","Microsoft YaHei",sans-serif';
+    X.textAlign='center';X.textBaseline='middle';
+    for(let i=-6;i<=6;i++){const gx=cx+i*G;
+      if(gx>x+14&&gx<x+w-14)X.fillText(String(i+6),gx,y+18);}
+    X.textAlign='left';
+    for(let j=0;j<=6;j++){const gyy=gy-j*G;
+      if(gyy>y+14)X.fillText(String(j),x+14,gyy);}
+    const m=c=>c/100*G;                      // 房子按 PLAN 真实比例，端点落在格线上
+    const ww=m(PLAN.wall.w),wh=m(PLAN.wall.h),dw=m(PLAN.door.w),dh=m(PLAN.door.h);
+    const nw=m(PLAN.win.w),nh=m(PLAN.win.h),rw=m(PLAN.roof.w),rh=m(PLAN.roof.h);
+    X.strokeStyle=C.paper;X.lineWidth=2.2;
+    X.beginPath();X.rect(cx-ww/2,gy-wh,ww,wh);X.stroke();
+    X.beginPath();X.rect(cx-dw/2,gy-dh,dw,dh);X.stroke();
+    const wx=ww*.32;
+    for(const s of [-1,1]){X.beginPath();X.rect(cx+s*wx-nw/2,gy-wh*.72,nw,nh);X.stroke();}
+    X.strokeStyle=C.teal;X.lineWidth=2.6;
+    X.beginPath();X.moveTo(cx-rw/2,gy-wh);X.lineTo(cx,gy-wh-rh);X.lineTo(cx+rw/2,gy-wh);X.stroke();
+    X.save();X.setLineDash([4,4]);X.strokeStyle='rgba(87,199,173,.5)';X.lineWidth=1;
+    for(const px of [cx-ww/2,cx+ww/2]){       // 尺寸界线：端点引到刻度边，方便数格子
+      X.beginPath();X.moveTo(px,gy-wh);X.lineTo(px,y+26);X.stroke();}
+    for(const py of [gy,gy-wh,gy-wh-rh]){
+      X.beginPath();X.moveTo(x+26,py);X.lineTo(cx-ww/2,py);X.stroke();}
+    X.restore();
+    const lx=x+24,ly=y+h-34;                 // 比例尺图例
+    X.strokeStyle=C.teal;X.lineWidth=1.6;
+    X.beginPath();X.moveTo(lx,ly);X.lineTo(lx+G,ly);
+    X.moveTo(lx,ly-4);X.lineTo(lx,ly+4);X.moveTo(lx+G,ly-4);X.lineTo(lx+G,ly+4);X.stroke();
+    text('1 格',lx+G/2,ly-13,11,C.teal,'center');
+    text('一格 = 1 米 · 料场米和厘米混着标 · 1 米 = 100 厘米',x+w/2,y+h-20,14,C.teal,'center');
+  }
   X.restore();
-  if(!small){
-    const list=[PLAN.wall.text,PLAN.door.text,PLAN.win.text,PLAN.roof.text];
-    list.forEach((t,i)=>{
-      const yy=y+34+i*28;
-      X.strokeStyle=C.teal;X.lineWidth=1.5;X.beginPath();
-      if(i===3){X.moveTo(x+26,yy+7);X.lineTo(x+38,yy-7);X.lineTo(x+50,yy+7);X.closePath();}
-      else X.rect(x+26,yy-7,22,14);
-      X.stroke();
-      text(t,x+58,yy,15,C.paper);         // 只有尺寸，没有名称
-    });
-    text('1 米 = 100 厘米 · 图纸用米，料场米/厘米混着标',x+w/2,y+h-20,14,C.teal,'center');
-  }else text('图纸',x+w/2,y+h+12,11,C.brass,'center');
+  if(small)text('图纸',x+w/2,y+h+12,11,C.brass,'center');
 }
 function drawLook(){
   bg();X.fillStyle='rgba(24,16,30,.72)';X.fillRect(0,0,VW,VH);
-  text('小猪的新委托 · 看清楚尺寸',480,42,28,C.paper,'center');
+  text('小猪的新委托 · 数格子看图纸',480,42,28,C.paper,'center');
   drawBlueprint(150,74,660,372,false);
   drawPig(884,400,140);
   const p=Math.max(0,ST.lookT)/INTRO_LOOK;
@@ -485,7 +518,7 @@ function drawPick(){
   bg();X.fillStyle='rgba(24,16,30,.72)';X.fillRect(0,0,VW,VH);
   backBtn();
   text('照着图纸的尺寸，挑出 5 件材料',480,74,28,C.paper,'center');
-  text('图纸用米、料场米和厘米混着标 · 1 米 = 100 厘米 · 选错也能再点一下取消',480,110,15,C.brass,'center');
+  text('图纸数格子 · 料场米和厘米混着标 · 1 米 = 100 厘米 · 选错也能再点一下取消',480,110,15,C.brass,'center');
   PICK_POOL.forEach((id,k)=>{
     const p=piece(id),c=pickCell(k),on=ST.picks.includes(id);
     X.fillStyle=on?'#3d6b5c':'rgba(30,22,38,.92)';rr(c.x,c.y,160,84,10);X.fill();
