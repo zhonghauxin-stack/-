@@ -75,6 +75,8 @@
     transition:transform .22s,border-color .22s,background .22s}
   .card:hover,.card:focus-visible{transform:translateY(-3px);border-color:rgba(87,199,173,.65);
     background:rgba(87,199,173,.07)}
+  .card.locked{opacity:.5;cursor:default}
+  .card.locked:hover{transform:none;border-color:var(--line);background:var(--card)}
   .card .num{font-size:12px;letter-spacing:2px;color:var(--teal)}
   .card h3{font-size:19px;letter-spacing:1.5px;margin:10px 0 10px;font-weight:600}
   .card .verb{font-size:13px;color:#cfc6e0;line-height:1.8;min-height:48px}
@@ -114,66 +116,19 @@
     <div class="kicker">北师大版 · 四年级下册 · 数学</div>
     <h1>小马魔法学院</h1>
     <p class="sub">试玩合集 · 主线冒险 + 棱角工坊玩法原型<br>一个入口，玩到目前做出来的全部关卡</p>
-    <div class="stats">
-      <div class="stat"><b>6</b>组章节</div>
-      <div class="stat"><b>22</b>关主线</div>
-      <div class="stat"><b>4</b>个几何原型</div>
-      <div class="stat"><b>0</b>外链依赖</div>
-    </div>
+    <div class="stats" id="stat-row"></div>
   </div>
 
   <section class="sec">
     <div class="sec-h"><i class="bar"></i><h2>主线冒险</h2>
       <span class="hint">马里奥式横版 · 打怪 + 扣血 + 知识 BOSS</span></div>
-    <a class="main" href="../pony-academy/">
-      <span class="tag">完整版 · 6 组任选</span>
-      <h3>小马魔法学院 · 四年级数学冒险</h3>
-      <p>从「小数峡谷」的小数点幽灵、奇偶字怪开始，一路打到镜塔、天平城、拼砖广场和统计图灯塔。
-         每组自带小怪、题库、灯和 BOSS，组与组互相独立，进去就能任选，不用先通关。</p>
-      <div class="chips">
-        <span class="chip">小数峡谷</span><span class="chip">棱角工坊</span>
-        <span class="chip">镜塔观测台</span><span class="chip">天平城</span>
-        <span class="chip">拼砖广场</span><span class="chip">统计图灯塔</span>
-      </div>
-      <span class="go">开始冒险 <span class="go-arrow">→</span></span>
-    </a>
+    <div id="main-slot"></div>
   </section>
 
   <section class="sec">
     <div class="sec-h v"><i class="bar"></i><h2>棱角工坊 · 玩法原型</h2>
       <span class="hint">图形分类 / 长度单位 · 无扣血、无限重挑</span></div>
-    <div class="grid">
-
-      <a class="card" href="../geometry/">
-        <div class="num">原型 01</div><h3>图纸一</h3>
-        <div class="verb">推直角、找边缘，把图形的边缘关系判出来。</div>
-        <div class="kp"><span>图形判断</span><span>边与角</span></div>
-        <div class="foot"><span class="state">早期原型 · 可玩</span><span class="arrow">→</span></div>
-      </a>
-
-      <a class="card" href="../sort/">
-        <div class="num">原型 02</div><h3>分拣室</h3>
-        <div class="verb">左下「落」、右下「停」，按大屏幕的需求把图形分拣完。</div>
-        <div class="kp"><span>图形分类</span><span>限时 20 秒 / 30 个</span></div>
-        <div class="foot"><span class="state">双表情结算 · 可玩</span><span class="arrow">→</span></div>
-      </a>
-
-      <a class="card" href="../catch/">
-        <div class="num">原型 03</div><h3>接物关</h3>
-        <div class="verb">冲天而降的形状，接住这一局要的那个。</div>
-        <div class="kp"><span>形状识别</span><span>接物选择</span></div>
-        <div class="foot"><span class="state">玩法原型 · 可玩</span><span class="arrow">→</span></div>
-      </a>
-
-      <a class="card" href="../farm/">
-        <span class="badge">最新</span>
-        <div class="num">原型 04</div><h3>农场的工坊</h3>
-        <div class="verb">小猫小猪的委托：60 秒看尺寸图纸、米/厘米选料、盖好房子挡住狼。</div>
-        <div class="kp"><span>米与厘米</span><span>四边形的食物</span><span>尺寸即玩法</span></div>
-        <div class="foot"><span class="state">4 关委托链 · 可玩</span><span class="arrow">→</span></div>
-      </a>
-
-    </div>
+    <div class="grid" id="grid-slot"></div>
   </section>
 
   <div class="note">
@@ -191,18 +146,7 @@
   </div>
 
 </div>
-<script>
-  document.getElementById('copy').addEventListener('click', function () {
-    var u = location.href, el = this;
-    var done = function () { el.textContent = '已复制 ✓'; setTimeout(function(){ el.textContent = '复制合集链接'; }, 1800); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(u).then(done, function () { el.textContent = u; });
-    } else {
-      var t = document.createElement('textarea'); t.value = u; document.body.appendChild(t);
-      t.select(); try { document.execCommand('copy'); done(); } catch (e) { el.textContent = u; }
-      document.body.removeChild(t);
-    }
-  });
-</script>
+<script src="levels.js"></script>
+<script src="hub.js"></script>
 </body>
 </html>
