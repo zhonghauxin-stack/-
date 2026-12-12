@@ -32,6 +32,10 @@ const MAT={win:'#bfe0ec',wall:'#c97a68',door:'#c9a878',roof:'#4d8c74'};
 const INTRO_LOOK=60;        // 图纸看 1 分钟（研究时间，不是抢时间）
 const PAR_TIME=42;          // 5 星时限（从搭建开始计）
 const REST=1.5;
+// 施工工期：装上 ≠ 盖好，小锤子要敲一会儿；面积越大敲越久。
+// 狼匀速基准 (390-76)/11 ≈ 28.5 秒：图纸房子敲得完，8m 大房子敲不完。
+const WORK_BASE=1.2, WORK_UNIT=120000, WORK_K=9;
+function workDur(p){return WORK_BASE+p.w*p.h/WORK_UNIT*WORK_K;}
 const WOLF_HOME=76, WOLF_DOOR=390, WOLF_SPEED=11;
 const SCALE=0.42;           // 每厘米对应的像素：房子按所选件的真实比例长出来
 const ACTOR_H=140;          // 角色身高 140cm，门矮于它就进不去
@@ -124,7 +128,8 @@ const ST={
   picks:[],tray:[],built:{},sel:null,drag:null,placedOnce:{},bump:null,growT:0,
   wolfX:WOLF_HOME,wolfPause:0,wolfLeave:false,winT:0,
   failT:0,failCount:0,failTitle:'',failWhy:'',pushCount:0,cardT:0,stars:0,card:false,
-  blueprintOK:true,fitCount:0,areaRatio:1,bigBonus:false,medal:false,scoreReason:''
+  blueprintOK:true,fitCount:0,areaRatio:1,bigBonus:false,medal:false,scoreReason:'',
+  jobs:[],work:null,doneGlow:0,doneSlot:''
 };
 window.__farm=ST;
 
@@ -150,6 +155,7 @@ function beginBuild(){
   ST.sel=null;ST.drag=null;ST.bump=null;ST.placedOnce={};
   ST.wolfX=WOLF_HOME;ST.wolfPause=0;ST.wolfLeave=false;ST.winT=0;
   ST.bigBonus=false;ST.areaRatio=1;ST.blueprintOK=true;ST.fitCount=0;ST.scoreReason='';
+  ST.jobs=[];ST.work=null;ST.doneGlow=0;ST.doneSlot='';
 }
 function nextSlot(){return SLOTS.find(s=>!ST.built[s.id]);}
 function allBuilt(){return SLOTS.every(s=>!!ST.built[s.id]);}
@@ -158,9 +164,16 @@ function place(slot,p){
   if(ST.scene!=='build'||!p||p.used||ST.built[slot])return;
   if(!sameSlot(p.slot,slot)){pushBack(slot);return;}   // 只有跨槽乱放才推不动（两扇窗同组可互换）；尺寸错也允许放
   p.used=true;ST.built[slot]=p;ST.growT=0.6;ST.sel=null;ST.drag=null;
+  ST.jobs.push({slot,dur:workDur(p)});        // 排进小锤子的施工队列：装上只是摆上去，还没敲好
   if(!ST.placedOnce[slot]){ST.placedOnce[slot]=true;ST.wolfPause=REST;}   // 装/卸反复横跳不能刷狼的喘息
   // 装完不再自动结算：玩家自己点「确认盖好」，狼到门口前决定
 }
+function workDone(){return !ST.work&&ST.jobs.length===0;}
+function dropWork(slot){                     // 拿下来的件不该还在队列里挨敲
+  if(ST.work&&ST.work.slot===slot)ST.work=null;
+  ST.jobs=ST.jobs.filter(j=>j.slot!==slot);
+}
+function skipWork(){ST.jobs=[];ST.work=null;}   // 回归/调试用：把队里的活一次性敲完
 function partRect(slot,p){               // 已装件真实绘制包围盒，由统一坐标系推出
   const g=houseGeom(),w=p.w*SCALE,h=p.h*SCALE,cx=g.cx,s=slotGroup(slot);
   if(s==='wall'||s==='door')return{x:cx-w/2,y:g.ground-h,w,h};   // 贴地、居中
@@ -180,12 +193,12 @@ function builtAt(v){                     // 重叠时取最小，别让墙把门
 function takeOff(slot){                  // 容错：装上去的还能拿下来，回到料架的拿起态
   if(ST.scene!=='build'||!ST.built[slot])return false;
   const p=ST.built[slot];
-  delete ST.built[slot];p.used=false;
+  delete ST.built[slot];p.used=false;dropWork(slot);
   ST.sel=p;ST.drag=null;ST.bump=null;ST.growT=0.4;
   return true;
 }
-function confirmBuild(){                       // 结算时机交给玩家
-  if(ST.scene!=='build'||!allBuilt())return false;
+function confirmBuild(){                       // 结算时机交给玩家：还得等小锤子敲完
+  if(ST.scene!=='build'||!allBuilt()||!workDone())return false;
   const why=checkHouse();
   if(why===''){
     ST.wolfLeave=true;ST.winT=1.6;
@@ -213,6 +226,7 @@ function checkHouse(){
 function toPickAgain(){                        // 失败只在这一局：不扣进度、不扣星、不扣红心
   ST.failCount++;ST.scene='pick';ST.picks=[];ST.tray=[];ST.built={};ST.sel=null;ST.drag=null;ST.placedOnce={};
   ST.wolfX=WOLF_HOME;ST.wolfPause=0;ST.failTitle='';ST.failWhy='';
+  ST.jobs=[];ST.work=null;ST.doneGlow=0;ST.doneSlot='';
   for(const p of PIECES)p.used=false;
 }
 function finish(){
@@ -247,12 +261,19 @@ function update(dt){
   if(ST.scene==='look'){ST.lookT-=dt;if(ST.lookT<=0)beginPick();}
   else if(ST.scene==='build'){
     ST.elapsed+=dt;
+    if(ST.doneGlow>0)ST.doneGlow=Math.max(0,ST.doneGlow-dt);
+    if(!ST.work&&ST.jobs.length){const j=ST.jobs.shift();ST.work={slot:j.slot,dur:j.dur,t:0};}
+    if(ST.work){
+      ST.work.t+=dt;
+      if(ST.work.t>=ST.work.dur){ST.doneSlot=ST.work.slot;ST.work=null;ST.doneGlow=.55;}   // 敲完一块，绿光闪一下
+    }
     if(ST.wolfLeave){ST.winT-=dt;if(ST.winT<=0)finish();}
     else if(ST.wolfPause>0)ST.wolfPause=Math.max(0,ST.wolfPause-dt);
     else{
       ST.wolfX=Math.min(WOLF_DOOR,ST.wolfX+WOLF_SPEED*dt);
       if(ST.wolfX>=WOLF_DOOR){              // 狼到门口不再干等：弹出失败这类负反馈
-        ST.failTitle='狼先到了 · 房子还没盖好';ST.failWhy='别急，回到料场再挑一次';
+        ST.failTitle='狼先到了 · 房子还没盖好';
+        ST.failWhy=workDone()?'别急，回到料场再挑一次':'小锤子还没敲完 · 墙越大敲越久';
         ST.failT=3.2;ST.scene='fail';
       }
     }
@@ -370,7 +391,7 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'){toMap();return;}
   if((e.key==='Enter'||e.key===' ')&&ST.scene==='look'){beginPick();e.preventDefault();}
 });
-function api(){return{sizeOK,checkHouse,enterLevel,beginPick,beginBuild,place,confirmBuild,takeOff,builtAt,partRect,toPickAgain,matchOrder,putInBox,orderCell,orderWin,finish,toMap,nextSlot,allBuilt,houseGeom,frameOf};}
+function api(){return{sizeOK,checkHouse,enterLevel,beginPick,beginBuild,place,confirmBuild,takeOff,builtAt,partRect,toPickAgain,matchOrder,putInBox,orderCell,orderWin,finish,toMap,nextSlot,allBuilt,houseGeom,frameOf,workDur,workDone,skipWork};}
 window.__farmApi=api();
 
 /* ---------- 绘制工具 ---------- */
@@ -671,6 +692,45 @@ function drawBuiltPart(slot,p){
     rr(f.x-5,f.y-5,f.w+10,f.h+10,9);X.stroke();
   }
 }
+/* ---------- 小锤子施工：装上 ≠ 盖好，越大敲越久 ---------- */
+function drawHammer(x,y,hit){
+  const a=-.55+Math.sin(ST.t*11)*.6;         // 循环挥锤
+  X.save();X.translate(x,y);X.rotate(a);
+  X.strokeStyle='#8a5a34';X.lineWidth=6;X.lineCap='round';
+  X.beginPath();X.moveTo(2,26);X.lineTo(-16,-14);X.stroke();
+  X.fillStyle='#a8b0b6';rr(-32,-26,30,18,5);X.fill();
+  X.strokeStyle='#4a3a2c';X.lineWidth=2;rr(-32,-26,30,18,5);X.stroke();
+  X.restore();
+  if(hit){                                   // 敲到前沿时崩几粒碎屑
+    X.fillStyle=C.brass;
+    for(let k=0;k<4;k++){
+      const ang=-Math.PI/2+k*.7;
+      X.beginPath();X.arc(x+Math.cos(ang)*14,y+Math.sin(ang)*14,2,0,7);X.fill();
+    }
+  }
+}
+function drawWork(){
+  if(!ST.work)return;
+  const slot=ST.work.slot,p=ST.built[slot];if(!p)return;
+  const r=partRect(slot,p),k=Math.min(1,ST.work.t/ST.work.dur),edge=r.x+r.w*k,rest=r.w*(1-k);
+  X.save();X.beginPath();                    // 只压暗这块还没敲好的部分
+  if(slotGroup(slot)==='roof'){X.moveTo(r.x+r.w/2,r.y);X.lineTo(r.x+r.w,r.y+r.h);X.lineTo(r.x,r.y+r.h);X.closePath();}
+  else X.rect(r.x,r.y,r.w,r.h);
+  X.clip();
+  X.fillStyle='rgba(20,14,28,.62)';X.fillRect(edge,r.y,rest,r.h);
+  X.save();X.beginPath();X.rect(edge,r.y,rest,r.h);X.clip();
+  X.strokeStyle='rgba(239,224,189,.22)';X.lineWidth=1.4;
+  for(let d=-r.h;d<rest+r.h;d+=14){X.beginPath();X.moveTo(edge+d,r.y);X.lineTo(edge+d-r.h,r.y+r.h);X.stroke();}
+  X.restore();X.restore();
+  X.strokeStyle=C.teal;X.lineWidth=2.5;
+  X.beginPath();X.moveTo(edge,r.y);X.lineTo(edge,r.y+r.h);X.stroke();
+  drawHammer(edge+8,r.y-14,Math.sin(ST.t*11)>.82);
+  const bx=375,by=96,bw=210;
+  X.fillStyle='rgba(24,16,30,.85)';rr(bx,by,bw,26,13);X.fill();
+  X.fillStyle=C.teal;rr(bx+3,by+3,(bw-6)*k,20,10);X.fill();
+  text('小锤子施工中 · 还剩 '+Math.ceil(ST.work.dur-ST.work.t)+' 秒'
+    +(ST.jobs.length?' · 待敲 '+ST.jobs.length+' 块':''),bx+bw/2,by+13,12,C.paper,'center');
+}
 function drawBuildScene(){
   bg();X.fillStyle='rgba(24,16,30,.18)';X.fillRect(0,0,VW,VH);
   X.fillStyle='rgba(24,16,30,.55)';X.fillRect(0,18,VW,58);   // 顶部 HUD 底：平面浅背景上米白字才读得清
@@ -690,6 +750,12 @@ function drawBuildScene(){
     X.setLineDash([7,5]);X.strokeStyle=on?C.teal:'rgba(239,224,189,.8)';X.lineWidth=on?3:1.8;
     X.stroke();X.setLineDash([]);
   });
+  if(ST.doneGlow>0&&ST.doneSlot&&ST.built[ST.doneSlot]){
+    const r=partRect(ST.doneSlot,ST.built[ST.doneSlot]);
+    X.strokeStyle='rgba(87,199,173,'+(ST.doneGlow/.55)+')';X.lineWidth=3;
+    rr(r.x-4,r.y-4,r.w+8,r.h+8,8);X.stroke();
+  }
+  drawWork();                                // 施工遮罩与锤子压在已装部件上，失败分镜里也留着未敲完的样子
   drawThumb();
   drawPig(880,420,150);
   text('小猪',880,448,14,C.ink,'center');
@@ -721,13 +787,15 @@ function drawBuild(){
     text(d.p.label,d.x,d.y+38,11,C.paper,'center');
     X.restore();
   }
-  const ready=allBuilt();
-  btn(BTN_CONFIRM.x,BTN_CONFIRM.y,BTN_CONFIRM.w,BTN_CONFIRM.h,ready?'确认盖好':'还没盖好',ready);
+  const ready=allBuilt(),canConfirm=ready&&workDone();
+  btn(BTN_CONFIRM.x,BTN_CONFIRM.y,BTN_CONFIRM.w,BTN_CONFIRM.h,
+    canConfirm?'确认盖好':(ready?'还在敲':'还没盖好'),canConfirm);
   // 常驻动词说明：只讲怎么操作，不讲「这是窗 / 那是门」
   X.fillStyle='rgba(24,16,30,.8)';rr(190,442,580,26,13);X.fill();
   const bump=ST.bump&&ST.bump.t>0;
   let tip;
   if(bump)tip='这块材料不是这个框的 · 换一块试试';
+  else if(!workDone())tip='小锤子正在敲 · 面积越大敲越久 · 敲完才能点「确认盖好」';
   else if(ready)tip='5 块都装好了 → 点右上「确认盖好」结算 · 点部件可拿下来重放';
   else if(ST.sel)tip='已拿起，拖到房子上的框松手放好';
   else tip='按住材料拖到房子上的框松手放好 · 点已装部件可拿下来';
@@ -742,6 +810,7 @@ function failJoke(){                       // 只讲尺寸和后果，不讲对�
   if(w.includes('屋顶盖不住墙'))return '墙 8m，屋顶盖不住啦！';
   if(w.includes('窗比墙还大')||w.includes('窗太大了'))return '2m 的窗塞进 0.8m 的窗位，比墙还大！';
   if(w.includes('墙比门还矮'))return '墙才 30cm，比门还矮！';
+  if(w.includes('小锤子还没敲完'))return '8m 的大墙还没敲完，狼已经到门口啦！';
   return '尺寸没对上，房子长歪啦！';
 }
 function drawFail(){
