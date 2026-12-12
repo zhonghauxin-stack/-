@@ -28,14 +28,29 @@
         '<span class="go">开始冒险 <span class="go-arrow">→</span></span>' +
       '</a>';
 
+    // 大关卡（章）归属：让「这些小关卡属于哪一章」在页面上直接看得见
+    var chs = D.chapters || [], primary = chs.filter(function (c) { return c.id === 'shape'; })[0] || chs[0];
+    var chName = function (id) { var c = chs.filter(function (x) { return x.id === id; })[0]; return c ? c.name : id; };
+    if (primary) {
+      var cross = D.levels.filter(function (l) { return l.crossChapter; }).map(function (l) {
+        return esc(l.name) + ' 的 ' + esc(l.crossNote) + ' 出自 ' + esc(chName(l.crossChapter));
+      }).join('；');
+      document.getElementById('chapter-line').innerHTML =
+        '归属大关卡：<b>' + esc(primary.name) + '</b> · 主线第 2 章（' + esc(primary.unit) + '）' +
+        '<div class="dim">' + esc(primary.note) + '；下面是这条章线正在打磨的候选小关卡，<b>还没挂进主线地图</b>。</div>' +
+        (cross ? '<div class="cross">跨章：' + cross + '（主线第 1 章）</div>' : '');
+    }
+
     document.getElementById('grid-slot').innerHTML = D.levels.map(function (l) {
       var lock = l.status === 'locked';
       var tag = lock ? 'div' : 'a';
       var href = lock ? '' : ' href="' + esc(l.href) + '"';
       var cls = 'card' + (lock ? ' locked' : '');
-      return '<' + tag + ' class="' + cls + '"' + href + ' data-id="' + esc(l.id) + '">' +
+      var chLabel = l.crossChapter ? '跨章 · ' + chName(l.crossChapter) : chName(l.chapter);
+      return '<' + tag + ' class="' + cls + '"' + href + ' data-id="' + esc(l.id) + '" data-chapter="' + esc(l.chapter) + '">' +
         (l.badge ? '<span class="badge">' + esc(l.badge) + '</span>' : '') +
-        '<div class="num">' + esc(l.num) + '</div><h3>' + esc(l.name) + '</h3>' +
+        '<div class="num"><span>' + esc(l.num) + '</span><span class="ch">' + esc(chLabel) + '</span></div>' +
+        '<h3>' + esc(l.name) + '</h3>' +
         '<div class="verb">' + esc(l.verb) + '</div>' +
         '<div class="kp">' + chips(l.kp, '') + '</div>' +
         '<div class="foot"><span class="state">' + esc(l.state) + '</span>' +
