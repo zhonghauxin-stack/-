@@ -75,6 +75,7 @@ const PIECES=[
 ];
 const PICK_POOL=['w400','w800','w30','d200','d30','n80a','n80b','n200','r400','r800'];
 const BOX={x:690,y:248,w:150,h:140};
+const BOX_HIT={x:BOX.x-18,y:BOX.y-18,w:BOX.w+56,h:BOX.h+44};   // 外扩热区：点偏一点也算放进箱子
 const BTN_BUILD={x:390,y:452,w:180,h:52};
 const BTN_CONFIRM={x:786,y:158,w:154,h:44};   // 盖好后玩家自己点，不再自动结算
 function orderCell(k){return{x:100+(k%4)*140+56,y:250+Math.floor(k/4)*100+44};}
@@ -239,10 +240,10 @@ CV.addEventListener('pointerdown',e=>{
   if(ST.scene==='order'){
     if(inBox(v,{x:32,y:32,w:104,h:40})){toMap();return;}
     if(ST.level===1){
-      if(inBox(v,BOX)){putInBox();return;}
+      if(inBox(v,BOX_HIT)){putInBox();return;}
       const k2=orderAt(v);
-      ST.order.held=(k2!==null&&ST.order.pool[k2]!=='gone'&&ST.order.held!==k2)?k2:-1;
-      return;
+      if(k2!==null&&ST.order.pool[k2]!=='gone')ST.order.held=(ST.order.held!==k2)?k2:-1;
+      return;                                // 点空白不清空已拿起，点偏了还能再放
     }
     const k=orderAt(v);
     if(k!==null){const t=ST.order.pool[k];
@@ -385,6 +386,11 @@ function drawOrder(){
   if(!pig){X.save();X.translate(120-126,180-100);drawCat();X.restore();}
   else drawPig(900,420,150);
   if(pig){
+    if(ST.order.held>=0){                 // 拿起时料箱呼吸高亮，一眼看出该点哪
+      const a=.45+.35*Math.sin(ST.t*5);
+      X.strokeStyle='rgba(87,199,173,'+a+')';X.lineWidth=3.5;
+      rr(BOX.x-7,BOX.y-7,BOX.w+14,BOX.h+14,14);X.stroke();
+    }
     X.fillStyle='rgba(60,42,32,.92)';rr(BOX.x,BOX.y,BOX.w,BOX.h,10);X.fill();
     X.strokeStyle=ST.order.held>=0?C.teal:C.brass;X.lineWidth=2.5;rr(BOX.x,BOX.y,BOX.w,BOX.h,10);X.stroke();
     X.fillStyle='rgba(20,14,28,.75)';rr(BOX.x+14,BOX.y+30,BOX.w-28,72,6);X.fill();
@@ -403,9 +409,11 @@ function drawOrder(){
   if(pig&&ST.order.held>=0){
     const c=orderCell(ST.order.held);
     X.save();X.setLineDash([7,6]);X.strokeStyle=C.teal;X.lineWidth=2;
-    X.beginPath();X.moveTo(c.x+76,c.y);X.lineTo(BOX.x-8,BOX.y+70);X.stroke();X.restore();
+    X.beginPath();X.moveTo(c.x+76,c.y);X.lineTo(BOX.x-8,BOX.y+70);X.stroke();
+    X.setLineDash([]);X.fillStyle=C.teal;
+    X.beginPath();X.arc(BOX.x-8,BOX.y+70,5,0,7);X.fill();X.restore();
   }
-  text(pig?'点形状拿起，再点小猪的料箱放进去 · 四边形有四种长相':'点一下需要的形状，收够 3 个就交单',480,468,16,C.paper,'center');
+  text(pig?'点形状拿起，再点右边的料箱放进去 · 四边形有四种长相':'点一下需要的形状，收够 3 个就交单',480,468,16,C.paper,'center');
 }
 
 /* ---------- 图纸：方格纸（1 格 = 1 米），自己数格子判断尺寸 ---------- */
