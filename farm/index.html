@@ -91,7 +91,7 @@ const ST={
   t:0,scene:'map',level:-1,done:[false,false,false,false],levelStars:[0,0,0,0],
   lookT:0,elapsed:0,
   order:{need:'',text:'',goal:3,got:0,pool:[],bump:0,bumpIdx:-1,held:-1},
-  picks:[],tray:[],built:{},sel:null,drag:null,bump:null,growT:0,
+  picks:[],tray:[],built:{},sel:null,drag:null,placedOnce:{},bump:null,growT:0,
   wolfX:WOLF_HOME,wolfPause:0,wolfLeave:false,winT:0,
   failT:0,failCount:0,failTitle:'',failWhy:'',pushCount:0,cardT:0,stars:0,card:false
 };
@@ -116,7 +116,7 @@ function beginPick(){ST.scene='pick';ST.picks=[];}
 function beginBuild(){
   ST.scene='build';ST.elapsed=0;ST.built={};ST.tray=ST.picks.map(piece);
   for(const p of ST.tray)p.used=false;
-  ST.sel=null;ST.drag=null;ST.bump=null;
+  ST.sel=null;ST.drag=null;ST.bump=null;ST.placedOnce={};
   ST.wolfX=WOLF_HOME;ST.wolfPause=0;ST.wolfLeave=false;ST.winT=0;
 }
 function nextSlot(){return SLOTS.find(s=>!ST.built[s.id]);}
@@ -125,8 +125,29 @@ function pushBack(slot){ST.bump={slot,t:0.34};ST.pushCount++;}
 function place(slot,p){
   if(ST.scene!=='build'||!p||p.used||ST.built[slot])return;
   if(p.slot!==slot){pushBack(slot);return;}   // 只有跨槽乱放才推不动；尺寸错也允许放，房子自己长歪
-  p.used=true;ST.built[slot]=p;ST.growT=0.6;ST.wolfPause=REST;ST.sel=null;ST.drag=null;
+  p.used=true;ST.built[slot]=p;ST.growT=0.6;ST.sel=null;ST.drag=null;
+  if(!ST.placedOnce[slot]){ST.placedOnce[slot]=true;ST.wolfPause=REST;}   // 装/卸反复横跳不能刷狼的喘息
   // 装完不再自动结算：玩家自己点「确认盖好」，狼到门口前决定
+}
+function partRect(slot,p){               // 已装件真实绘制包围盒（屋顶实际画得比槽框低）
+  const s=SLOTS.find(q=>q.id===slot),w=p.w*SCALE,h=p.h*SCALE;
+  return {x:s.anchor[0]-(s.mode==='tri'?w/2:0),y:s.anchor[1]-h,w,h};
+}
+function builtAt(v){                     // 重叠时取最小，别让墙把门窗吞掉
+  let hit=null,area=Infinity;
+  for(const s of SLOTS){
+    const p=ST.built[s.id];if(!p)continue;
+    const r=partRect(s.id,p);
+    if(inBox(v,r)&&r.w*r.h<area){area=r.w*r.h;hit=s;}
+  }
+  return hit;
+}
+function takeOff(slot){                  // 容错：装上去的还能拿下来，回到料架的拿起态
+  if(ST.scene!=='build'||!ST.built[slot])return false;
+  const p=ST.built[slot];
+  delete ST.built[slot];p.used=false;
+  ST.sel=p;ST.drag=null;ST.bump=null;ST.growT=0.4;
+  return true;
 }
 function confirmBuild(){                       // 结算时机交给玩家
   if(ST.scene!=='build'||!allBuilt())return false;
@@ -150,7 +171,7 @@ function checkHouse(){
   return why.length?why.join(' / '):'';
 }
 function toPickAgain(){                        // 失败只在这一局：不扣进度、不扣星、不扣红心
-  ST.failCount++;ST.scene='pick';ST.picks=[];ST.tray=[];ST.built={};ST.sel=null;ST.drag=null;
+  ST.failCount++;ST.scene='pick';ST.picks=[];ST.tray=[];ST.built={};ST.sel=null;ST.drag=null;ST.placedOnce={};
   ST.wolfX=WOLF_HOME;ST.wolfPause=0;ST.failTitle='';ST.failWhy='';
   for(const p of PIECES)p.used=false;
 }
@@ -248,6 +269,12 @@ CV.addEventListener('pointerdown',e=>{
       if(CV.setPointerCapture)CV.setPointerCapture(e.pointerId);
       return;
     }
+    const b=builtAt(v);                                  // 按住已装部件 = 准备拿下来
+    if(b){
+      ST.sel=null;ST.drag={p:ST.built[b.id],from:b.id,x:v.x,y:v.y,sx:v.x,sy:v.y,moved:false};
+      if(CV.setPointerCapture)CV.setPointerCapture(e.pointerId);
+      return;
+    }
     const s=slotAt(v);if(s&&ST.sel)place(s.id,ST.sel);   // 不拖也能点一下放（兼容）
   }
 });
@@ -259,16 +286,21 @@ CV.addEventListener('pointermove',e=>{
 CV.addEventListener('pointerup',e=>{
   if(!ST.drag)return;
   const v=toV(e),d=ST.drag;ST.drag=null;
-  if(!d.moved)return;                       // 只按下没拖：仍是激活态，接着换位置也行
+  if(d.from){                              // 从房子上按住的：点一下或拖出去都算拿下来
+    const s=slotAt(v);
+    if(d.moved&&s&&s.id===d.from)return;   // 又拖回原框 = 没动
+    takeOff(d.from);return;
+  }
+  if(!d.moved)return;                     // 只按下没拖：仍是激活态，接着换位置也行
   const s=slotAt(v);
-  if(s)place(s.id,d.p);                     // 放手落在框上 = 确定
+  if(s)place(s.id,d.p);                   // 放手落在框上 = 确定
 });
 CV.addEventListener('pointercancel',()=>{ST.drag=null;});
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){toMap();return;}
   if((e.key==='Enter'||e.key===' ')&&ST.scene==='look'){beginPick();e.preventDefault();}
 });
-function api(){return{sizeOK,checkHouse,enterLevel,beginPick,beginBuild,place,confirmBuild,toPickAgain,matchOrder,putInBox,orderCell,finish,toMap,nextSlot,allBuilt};}
+function api(){return{sizeOK,checkHouse,enterLevel,beginPick,beginBuild,place,confirmBuild,takeOff,builtAt,partRect,toPickAgain,matchOrder,putInBox,orderCell,finish,toMap,nextSlot,allBuilt};}
 window.__farmApi=api();
 
 /* ---------- 绘制工具 ---------- */
@@ -447,6 +479,7 @@ function drawBuiltPart(slot,p){
   X.fillStyle=slot==='roof'?'#4d8c74':'#c9a878';X.fill();
   X.strokeStyle=C.teal;X.lineWidth=2;X.stroke();
   text(p.label,s.anchor[0]+(s.mode==='tri'?0:w/2),s.anchor[1]-h-9,11,C.teal,'center');
+  text('↩',s.mode==='tri'?s.anchor[0]+w/2-7:s.anchor[0]+w-8,s.anchor[1]-h+10,13,'rgba(74,58,44,.8)','center');
   if(ST.growT>0){
     X.strokeStyle='rgba(87,199,173,'+(ST.growT/0.6)+')';X.lineWidth=3;
     rr(s.x-5,s.y-5,s.w+10,s.h+10,9);X.stroke();
@@ -457,6 +490,8 @@ function drawBuildScene(){
   X.fillStyle='rgba(24,16,30,.55)';X.fillRect(0,18,VW,58);   // 顶部 HUD 底：平面浅背景上米白字才读得清
   backBtn();
   drawWolf();
+  // 已装部件先画、剩余空槽虚线后画：墙装上后门窗的框仍然看得见（墙上待开洞的位置）
+  for(const s of SLOTS)if(ST.built[s.id])drawBuiltPart(s.id,ST.built[s.id]);
   const hover=ST.drag&&ST.drag.moved?slotAt({x:ST.drag.x,y:ST.drag.y}):null;
   SLOTS.forEach(s=>{
     if(ST.built[s.id])return;
@@ -469,7 +504,6 @@ function drawBuildScene(){
     X.setLineDash([7,5]);X.strokeStyle=on?C.teal:'rgba(239,224,189,.8)';X.lineWidth=on?3:1.8;
     X.stroke();X.setLineDash([]);
   });
-  for(const s of SLOTS)if(ST.built[s.id])drawBuiltPart(s.id,ST.built[s.id]);
   drawThumb();
   drawPig(880,420,150);
   text('小猪',880,448,14,C.ink,'center');
@@ -508,9 +542,9 @@ function drawBuild(){
   const bump=ST.bump&&ST.bump.t>0;
   let tip;
   if(bump)tip='这块材料不是这个框的 · 换一块试试';
-  else if(ready)tip='5 块都装好了 → 点右上「确认盖好」结算';
+  else if(ready)tip='5 块都装好了 → 点右上「确认盖好」结算 · 点部件可拿下来重放';
   else if(ST.sel)tip='已拿起，拖到房子上的框松手放好';
-  else tip='按住下面的材料，拖到房子上的框松手放好 · 盖好后点「确认盖好」';
+  else tip='按住材料拖到房子上的框松手放好 · 点已装部件可拿下来';
   text(tip,480,455,13,bump?C.coral:(ready?C.teal:C.paper),'center');
 }
 
