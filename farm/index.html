@@ -37,14 +37,18 @@ const SCALE=0.42;           // 每厘米对应的像素：房子按所选件的�
 const ACTOR_H=140;          // 角色身高 140cm，门矮于它就进不去
 const LEVELS=[
   {id:0,title:'小猫要形状',sub:'认出要的形状',npc:'cat',kind:'order'},
-  {id:1,title:'小猪要形状',sub:'拿起，再放进料箱',npc:'pig',kind:'order'},
+  {id:1,title:'小猪要四边形食物',sub:'按住食物拖进餐盒',npc:'pig',kind:'order'},
   {id:2,title:'小猪看图纸搭房子',sub:'60 秒看尺寸 · 选料 · 搭起来',npc:'pig',kind:'build'},
   {id:3,title:'小猪要搭武器',sub:'新委托筹备中',npc:'pig',kind:'locked',locked:true}
 ];
 const ORDERS=[
   {need:'tri',text:'三角形',goal:3,pool:['circle','tri','rect','half','rect','tri','circle','tri']},
-  {need:'quad',text:'四边形',goal:3,pool:['quad','para','rect','trap','tri','pent','circle','curve']}
+  {need:'quad',text:'四边形的食物',goal:3,pool:['quad','para','rect','trap','tri','pent','circle','curve']}
 ];
+// 形状包装成小点心：轮廓仍是几何图形（判断不变），配色/纹理让它像一份食物
+const FOOD={quad:'#f0c46a',para:'#eec07a',rect:'#e8b56a',trap:'#f2cf86',
+  tri:'#e7996f',circle:'#d98b7a',half:'#dfa07c',pent:'#a9c47c',curve:'#b7cd8a'};
+const ORDER_WIN=2.6;    // 收齐后先演一段成功提示，不直接跳地图
 // 图纸口径（单位 cm）：1 大矩形墙 + 1 小矩形门 + 2 小矩形窗 + 1 大三角屋顶
 const PLAN={                       // 单位 cm；图纸按这些数值画，孩子数格子自己判断尺寸
   wall:{w:400,h:300},
@@ -95,7 +99,7 @@ function sizeOK(slot,p){
 const ST={
   t:0,scene:'map',level:-1,done:[false,false,false,false],levelStars:[0,0,0,0],
   lookT:0,elapsed:0,
-  order:{need:'',text:'',goal:3,got:0,pool:[],bump:0,bumpIdx:-1,held:-1},
+  order:{need:'',text:'',goal:3,got:0,pool:[],bump:0,bumpIdx:-1,held:-1,drag:null,winT:0},
   picks:[],tray:[],built:{},sel:null,drag:null,placedOnce:{},bump:null,growT:0,
   wolfX:WOLF_HOME,wolfPause:0,wolfLeave:false,winT:0,
   failT:0,failCount:0,failTitle:'',failWhy:'',pushCount:0,cardT:0,stars:0,card:false
@@ -108,7 +112,7 @@ function enterLevel(i){
   ST.level=i;ST.sel=null;ST.bump=null;ST.card=false;ST.cardT=0;
   if(L.kind==='order'){
     const o=ORDERS[i];
-    ST.order={need:o.need,text:o.text,goal:o.goal,got:0,pool:o.pool.slice(),bump:0,bumpIdx:-1,held:-1};
+    ST.order={need:o.need,text:o.text,goal:o.goal,got:0,pool:o.pool.slice(),bump:0,bumpIdx:-1,held:-1,drag:null,winT:0};
     ST.scene='order';
   }else{
     ST.scene='look';ST.lookT=INTRO_LOOK;ST.elapsed=0;ST.picks=[];ST.tray=[];ST.built={};
@@ -187,7 +191,11 @@ function finish(){
   ST.levelStars[ST.level]=Math.max(ST.levelStars[ST.level],ST.stars);
   ST.done[ST.level]=true;
 }
-function toMap(){ST.scene='map';ST.level=-1;ST.card=false;}
+function toMap(){ST.scene='map';ST.level=-1;ST.card=false;ST.order.winT=0;ST.order.drag=null;}
+function orderWin(){                           // 收齐不直接跳地图：先给一段「交单成功」的成就感
+  ST.done[ST.level]=true;ST.levelStars[ST.level]=5;
+  ST.order.winT=ORDER_WIN;ST.order.held=-1;ST.order.drag=null;
+}
 
 /* ---------- 更新 ---------- */
 function update(dt){
@@ -195,6 +203,10 @@ function update(dt){
   if(ST.bump){ST.bump.t-=dt;if(ST.bump.t<=0)ST.bump=null;}
   if(ST.growT>0)ST.growT=Math.max(0,ST.growT-dt);
   if(ST.order.bump>0)ST.order.bump=Math.max(0,ST.order.bump-dt);
+  if(ST.order.winT>0){                        // 成功提示播完再回农场
+    ST.order.winT=Math.max(0,ST.order.winT-dt);
+    if(ST.order.winT===0&&ST.scene==='order')toMap();
+  }
   if(ST.scene==='look'){ST.lookT-=dt;if(ST.lookT<=0)beginPick();}
   else if(ST.scene==='build'){
     ST.elapsed+=dt;
@@ -230,7 +242,7 @@ function putInBox(){
   const t=ST.order.pool[k];
   if(matchOrder(t,ST.order.need)){
     ST.order.got++;ST.order.pool[k]='gone';ST.order.held=-1;
-    if(ST.order.got>=ST.order.goal){ST.done[ST.level]=true;ST.levelStars[ST.level]=5;toMap();}
+    if(ST.order.got>=ST.order.goal)orderWin();
   }else{ST.order.bump=0.34;ST.order.bumpIdx=k;ST.order.held=-1;}
 }
 CV.addEventListener('pointerdown',e=>{
@@ -238,18 +250,23 @@ CV.addEventListener('pointerdown',e=>{
   if(ST.scene==='card'){if(inBox(v,{x:398,y:452,w:164,h:52}))toMap();return;}
   if(ST.scene==='map'){const L=cardAt(v);if(L&&!L.locked)enterLevel(L.id);return;}
   if(ST.scene==='order'){
+    if(ST.order.winT>0)return;                 // 成功提示期间不吃输入
     if(inBox(v,{x:32,y:32,w:104,h:40})){toMap();return;}
     if(ST.level===1){
-      if(inBox(v,BOX_HIT)){putInBox();return;}
+      if(inBox(v,BOX_HIT)){putInBox();return;}  // 点两下也兼容：拿起态下点餐盒照样放
       const k2=orderAt(v);
-      if(k2!==null&&ST.order.pool[k2]!=='gone')ST.order.held=(ST.order.held!==k2)?k2:-1;
+      if(k2!==null&&ST.order.pool[k2]!=='gone'){
+        ST.order.held=k2;                      // 按住 = 已经拿在手里，不用先点一下再点一下
+        ST.order.drag={k:k2,x:v.x,y:v.y,sx:v.x,sy:v.y,moved:false};
+        if(CV.setPointerCapture)CV.setPointerCapture(e.pointerId);
+      }
       return;                                // 点空白不清空已拿起，点偏了还能再放
     }
     const k=orderAt(v);
     if(k!==null){const t=ST.order.pool[k];
       if(matchOrder(t,ST.order.need)){
         ST.order.got++;ST.order.pool[k]='gone';
-        if(ST.order.got>=ST.order.goal){ST.done[ST.level]=true;ST.levelStars[ST.level]=5;toMap();}
+        if(ST.order.got>=ST.order.goal)orderWin();
       }else{ST.order.bump=0.34;ST.order.bumpIdx=k;}
     }
     return;
@@ -284,13 +301,22 @@ CV.addEventListener('pointerdown',e=>{
   }
 });
 CV.addEventListener('pointermove',e=>{
+  const v=toV(e);
+  if(ST.order.drag){const d=ST.order.drag;d.x=v.x;d.y=v.y;
+    if(Math.abs(v.x-d.sx)>6||Math.abs(v.y-d.sy)>6)d.moved=true;}
   if(!ST.drag)return;
-  const v=toV(e);ST.drag.x=v.x;ST.drag.y=v.y;
+  ST.drag.x=v.x;ST.drag.y=v.y;
   if(Math.abs(v.x-ST.drag.sx)>6||Math.abs(v.y-ST.drag.sy)>6)ST.drag.moved=true;
 });
 CV.addEventListener('pointerup',e=>{
+  const v=toV(e);
+  if(ST.order.drag){
+    const d=ST.order.drag;ST.order.drag=null;
+    if(d.moved&&inBox(v,BOX_HIT))putInBox();  // 按住拖过去、松手 = 一次动作完成
+    return;                                  // 没拖或拖偏：仍是拿起态，点偏了不取消
+  }
   if(!ST.drag)return;
-  const v=toV(e),d=ST.drag;ST.drag=null;
+  const d=ST.drag;ST.drag=null;
   if(d.from){                              // 从房子上按住的：点一下或拖出去都算拿下来
     const s=slotAt(v);
     if(d.moved&&s&&s.id===d.from)return;   // 又拖回原框 = 没动
@@ -300,12 +326,12 @@ CV.addEventListener('pointerup',e=>{
   const s=slotAt(v);
   if(s)place(s.id,d.p);                   // 放手落在框上 = 确定
 });
-CV.addEventListener('pointercancel',()=>{ST.drag=null;});
+CV.addEventListener('pointercancel',()=>{ST.drag=null;ST.order.drag=null;});
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){toMap();return;}
   if((e.key==='Enter'||e.key===' ')&&ST.scene==='look'){beginPick();e.preventDefault();}
 });
-function api(){return{sizeOK,checkHouse,enterLevel,beginPick,beginBuild,place,confirmBuild,takeOff,builtAt,partRect,toPickAgain,matchOrder,putInBox,orderCell,finish,toMap,nextSlot,allBuilt};}
+function api(){return{sizeOK,checkHouse,enterLevel,beginPick,beginBuild,place,confirmBuild,takeOff,builtAt,partRect,toPickAgain,matchOrder,putInBox,orderCell,orderWin,finish,toMap,nextSlot,allBuilt};}
 window.__farmApi=api();
 
 /* ---------- 绘制工具 ---------- */
@@ -337,6 +363,21 @@ function shape(type,w,h,cx,cy,col,stroke){
   else if(type==='curve'){X.moveTo(cx-w/2,cy+h/2);X.bezierCurveTo(cx-w/2,cy-h/2,cx+w/2,cy-h/2,cx+w/2,cy+h/2);X.bezierCurveTo(cx+w/3,cy-h/4,cx-w/3,cy-h/4,cx-w/2,cy+h/2);X.closePath();}
   else X.rect(cx-w/2,cy-h/2,w,h);
   X.fillStyle=col||C.paper;X.fill();X.strokeStyle=stroke||C.brassDim;X.lineWidth=2.5;X.stroke();
+}
+/* 食物包装：几何轮廓原样保留（判定按形状类走），叠上饼干/吐司/果冻的配色和糖粒 */
+function foodGlyph(type,w,h,cx,cy,col,stroke){
+  X.save();
+  shape(type,w,h,cx,cy,col||FOOD[type]||'#f0c46a',stroke||'#8a5a34');
+  X.clip();                                  // shape() 画完仍留着当前路径，正好用来裁纹理
+  X.strokeStyle='rgba(138,90,52,.45)';X.lineWidth=5;X.stroke();   // 烤边
+  X.fillStyle='rgba(255,255,255,.22)';
+  X.beginPath();X.ellipse(cx-w*.12,cy-h*.22,w*.28,h*.12,-.35,0,7);X.fill();
+  X.fillStyle='rgba(138,90,52,.55)';
+  for(let i=0;i<7;i++){
+    const a=i*2.4+ (type.charCodeAt(0)%7),rx=Math.cos(a)*w*.3,ry=Math.sin(a)*h*.3;
+    X.beginPath();X.arc(cx+rx,cy+ry,1.7,0,7);X.fill();          // 糖粒 / 芝麻 / 气孔
+  }
+  X.restore();
 }
 function drawPig(x,y,h){if(!IMG.pig)return;const w=IMG.pig.width*h/IMG.pig.height;X.drawImage(IMG.pig,x-w/2,y-h,w,h);}
 function drawWolf(){
@@ -374,7 +415,7 @@ function drawMap(){
   text('点一张委托卡开始 · 第 4 张还在做',480,470,15,C.paper,'center');
 }
 
-/* ---------- 订单关（小猫点选 / 小猪拿+放） ---------- */
+/* ---------- 订单关（小猫点选 / 小猪按住食物拖进餐盒松手） ---------- */
 function drawOrder(){
   bg();X.fillStyle='rgba(24,16,30,.62)';X.fillRect(0,0,VW,VH);
   backBtn();
@@ -386,34 +427,64 @@ function drawOrder(){
   if(!pig){X.save();X.translate(120-126,180-100);drawCat();X.restore();}
   else drawPig(900,420,150);
   if(pig){
-    if(ST.order.held>=0){                 // 拿起时料箱呼吸高亮，一眼看出该点哪
+    const d=ST.order.drag,over=d&&d.moved&&inBox({x:d.x,y:d.y},BOX_HIT);
+    if(ST.order.held>=0){                 // 拿在手里时餐盒呼吸高亮
       const a=.45+.35*Math.sin(ST.t*5);
       X.strokeStyle='rgba(87,199,173,'+a+')';X.lineWidth=3.5;
       rr(BOX.x-7,BOX.y-7,BOX.w+14,BOX.h+14,14);X.stroke();
     }
     X.fillStyle='rgba(60,42,32,.92)';rr(BOX.x,BOX.y,BOX.w,BOX.h,10);X.fill();
-    X.strokeStyle=ST.order.held>=0?C.teal:C.brass;X.lineWidth=2.5;rr(BOX.x,BOX.y,BOX.w,BOX.h,10);X.stroke();
+    X.strokeStyle=over?C.teal:(ST.order.held>=0?C.teal:C.brass);X.lineWidth=over?4:2.5;rr(BOX.x,BOX.y,BOX.w,BOX.h,10);X.stroke();
     X.fillStyle='rgba(20,14,28,.75)';rr(BOX.x+14,BOX.y+30,BOX.w-28,72,6);X.fill();
-    text('小猪的料箱',BOX.x+BOX.w/2,BOX.y+16,16,C.paper,'center');
-    text('已收 '+ST.order.got+' / '+ST.order.goal,BOX.x+BOX.w/2,BOX.y+66,16,C.teal,'center');
-    text('放进来',BOX.x+BOX.w/2,BOX.y+BOX.h-20,15,ST.order.held>=0?C.teal:C.brass,'center');
+    text('小猪的餐盒',BOX.x+BOX.w/2,BOX.y+16,16,C.paper,'center');
+    for(let i=0;i<ST.order.got;i++)foodGlyph('quad',22,18,BOX.x+42+i*34,BOX.y+60,null,null);
+    text('已收 '+ST.order.got+' / '+ST.order.goal,BOX.x+BOX.w/2,BOX.y+92,15,C.teal,'center');
+    text(ST.order.held>=0?'松手放进来':'拖进来',BOX.x+BOX.w/2,BOX.y+BOX.h-20,15,ST.order.held>=0?C.teal:C.brass,'center');
   }
   ST.order.pool.forEach((t,k)=>{
     if(t==='gone')return;
-    const c=orderCell(k),held=pig&&ST.order.held===k,lift=held?-12:0;
+    const c=orderCell(k),dragging=pig&&ST.order.drag&&ST.order.drag.k===k&&ST.order.drag.moved;
+    const held=pig&&ST.order.held===k,lift=held&&!dragging?-12:0;
     const bumpk=ST.order.bump>0&&k===ST.order.bumpIdx?Math.sin(ST.order.bump/0.34*Math.PI)*3:0;
+    X.save();if(dragging)X.globalAlpha=.35;
     X.fillStyle=held?'#3d6b5c':'rgba(30,22,38,.8)';rr(c.x-72+bumpk,c.y-42+lift,144,84,10);X.fill();
     X.strokeStyle=held?C.teal:(bumpk?C.brassDim:C.brass);X.lineWidth=1.5;rr(c.x-72+bumpk,c.y-42+lift,144,84,10);X.stroke();
-    shape(t,64,52,c.x+bumpk,c.y+lift,C.paper,C.brassDim);
+    if(pig){X.fillStyle='rgba(239,224,189,.16)';X.beginPath();X.ellipse(c.x,c.y+28+lift,38,7,0,0,7);X.fill();}
+    if(pig)foodGlyph(t,64,52,c.x+bumpk,c.y+lift,null,C.brassDim);
+    else shape(t,64,52,c.x+bumpk,c.y+lift,C.paper,C.brassDim);
+    X.restore();
   });
   if(pig&&ST.order.held>=0){
-    const c=orderCell(ST.order.held);
-    X.save();X.setLineDash([7,6]);X.strokeStyle=C.teal;X.lineWidth=2;
-    X.beginPath();X.moveTo(c.x+76,c.y);X.lineTo(BOX.x-8,BOX.y+70);X.stroke();
+    const d=ST.order.drag,c=orderCell(ST.order.held);
+    const sx=d&&d.moved?d.x:c.x+76,sy=d&&d.moved?d.y:c.y;
+    X.save();X.setLineDash([7,6]);X.strokeStyle='rgba(87,199,173,.7)';X.lineWidth=2;
+    X.beginPath();X.moveTo(sx,sy);X.lineTo(BOX.x-8,BOX.y+70);X.stroke();
     X.setLineDash([]);X.fillStyle=C.teal;
     X.beginPath();X.arc(BOX.x-8,BOX.y+70,5,0,7);X.fill();X.restore();
   }
-  text(pig?'点形状拿起，再点右边的料箱放进去 · 四边形有四种长相':'点一下需要的形状，收够 3 个就交单',480,468,16,C.paper,'center');
+  if(pig&&ST.order.drag&&ST.order.drag.moved){   // 食物跟手：拿起感靠这个，不靠文字
+    const d=ST.order.drag;X.save();
+    X.fillStyle='rgba(20,14,28,.35)';X.beginPath();X.ellipse(d.x,d.y+34,36,8,0,0,7);X.fill();
+    foodGlyph(ST.order.pool[d.k],72,58,d.x,d.y,null,C.teal);X.restore();
+  }
+  text(pig?'按住食物拖到小猪的餐盒，松手就放进去 · 四边形有四种长相':'点一下需要的形状，收够 3 个就交单',480,468,16,C.paper,'center');
+  if(ST.order.winT>0)drawOrderWin();
+}
+/* 交单成功的小结算：星星、开心的角色、一句吃得满意的话，播完再回农场 */
+function drawOrderWin(){
+  const e=ORDER_WIN-ST.order.winT,pig=LEVELS[ST.level].npc==='pig',p=Math.min(1,e/.28);
+  X.fillStyle='rgba(20,14,28,.62)';X.fillRect(0,0,VW,VH);
+  X.save();X.translate(480,270);X.scale(.88+.12*p,.88+.12*p);X.translate(-480,-270);
+  X.fillStyle='rgba(30,22,38,.97)';rr(210,110,540,320,18);X.fill();
+  X.strokeStyle=C.brass;X.lineWidth=3;rr(210,110,540,320,18);X.stroke();
+  text(pig?'小猪吃饱啦！':'收好啦！',480,162,34,C.paper,'center');
+  for(let k=0;k<5;k++)starPath(376+k*52,216,20,e>k*.13+.15?C.brass:'rgba(217,164,65,.2)');
+  text(pig?'3 份四边形的食物，全收进餐盒':'3 个三角形，一个都没漏',480,272,20,C.teal,'center');
+  text('5 颗小星星 · 马上回农场接下一张委托',480,306,15,C.brass,'center');
+  if(IMG.girlHappy){const h=96,w=IMG.girlHappy.width*h/IMG.girlHappy.height;X.drawImage(IMG.girlHappy,280-w/2,400-h,w,h);}
+  if(pig)drawPig(680,402,110);
+  else{X.save();X.translate(680-126,330-100);drawCat();X.restore();}
+  X.restore();
 }
 
 /* ---------- 图纸：方格纸（1 格 = 1 米），自己数格子判断尺寸 ---------- */
