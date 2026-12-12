@@ -79,10 +79,12 @@ function orderCell(k){return{x:100+(k%4)*140+56,y:250+Math.floor(k/4)*100+44};}
 function pickCell(k){return{x:60+(k%5)*172,y:222+Math.floor(k/5)*96};}
 function matchOrder(t,need){return need==='quad'?['quad','para','rect','trap'].includes(t):t===need;}
 function piece(id){return PIECES.find(p=>p.id===id);}
-function planOf(slot){return PLAN[slot==='winL'||slot==='winR'?'win':slot];}
+function slotGroup(slot){return slot==='winL'||slot==='winR'?'win':slot;}
+function sameSlot(a,b){return a===b||(slotGroup(a)==='win'&&slotGroup(b)==='win');}  // 两扇窗同规格，可互换
+function planOf(slot){return PLAN[slotGroup(slot)];}
 /* 唯一的新维度：尺寸。图纸用米、料场米/厘米混标，比 cm 数值 */
 function sizeOK(slot,p){
-  if(!p||p.slot!==slot)return false;
+  if(!p||!sameSlot(p.slot,slot))return false;
   const t=planOf(slot);
   return Math.abs(p.w-t.w)<1&&Math.abs(p.h-t.h)<1;
 }
@@ -124,7 +126,7 @@ function allBuilt(){return SLOTS.every(s=>!!ST.built[s.id]);}
 function pushBack(slot){ST.bump={slot,t:0.34};ST.pushCount++;}
 function place(slot,p){
   if(ST.scene!=='build'||!p||p.used||ST.built[slot])return;
-  if(p.slot!==slot){pushBack(slot);return;}   // 只有跨槽乱放才推不动；尺寸错也允许放，房子自己长歪
+  if(!sameSlot(p.slot,slot)){pushBack(slot);return;}   // 只有跨槽乱放才推不动（两扇窗同组可互换）；尺寸错也允许放
   p.used=true;ST.built[slot]=p;ST.growT=0.6;ST.sel=null;ST.drag=null;
   if(!ST.placedOnce[slot]){ST.placedOnce[slot]=true;ST.wolfPause=REST;}   // 装/卸反复横跳不能刷狼的喘息
   // 装完不再自动结算：玩家自己点「确认盖好」，狼到门口前决定
@@ -462,7 +464,8 @@ function drawPick(){
     X.strokeStyle=on?C.teal:C.brass;X.lineWidth=2;rr(c.x,c.y,160,84,10);X.stroke();
     pieceGlyph(p,c.x+52,c.y+32,88,44,on?C.teal:C.paper);
     text(p.label,c.x+80,c.y+62,11,on?C.paper:C.brass,'center');
-    text(SLOTS.find(s=>s.id===p.slot).name,c.x+80,c.y+77,11,C.brassDim,'center');
+    const sname=slotGroup(p.slot)==='win'?'窗（左右通用）':SLOTS.find(s=>s.id===p.slot).name;
+    text(sname,c.x+80,c.y+77,11,C.brassDim,'center');
     if(on)text('已选',c.x+140,c.y+14,12,C.teal,'center');
   });
   text('已选 '+ST.picks.length+' / 5',480,430,18,C.teal,'center');
