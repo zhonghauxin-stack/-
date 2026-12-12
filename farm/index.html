@@ -179,7 +179,10 @@ function update(dt){
 function toV(e){const r=CV.getBoundingClientRect();return{x:(e.clientX-r.left)*(VW/r.width),y:(e.clientY-r.top)*(VH/r.height)};}
 function inBox(v,b){return v.x>=b.x&&v.x<=b.x+b.w&&v.y>=b.y&&v.y<=b.y+b.h;}
 function cardAt(v){return LEVELS.find((L,i)=>inBox(v,{x:48+i*222,y:172,w:206,h:250}));}
-function slotAt(v){return SLOTS.find(s=>inBox(v,s));}
+function slotAt(v){                     // 门窗槽嵌在墙槽里：重叠时取面积最小的未装槽，别让大墙框抢点击
+  const hits=SLOTS.filter(s=>inBox(v,s)&&!ST.built[s.id]);
+  return hits.length?hits.reduce((a,b)=>b.w*b.h<a.w*a.h?b:a):null;
+}
 function trayAt(v){const i=Math.floor((v.x-56)/152);return(i>=0&&i<ST.tray.length&&v.y>466&&v.y<530)?ST.tray[i]:null;}
 function pickAt(v){const i=Math.floor((v.x-60)/172),j=Math.floor((v.y-222)/96);
   return(i>=0&&i<5&&j>=0&&j<2)?piece(PICK_POOL[j*5+i]):null;}
@@ -423,17 +426,27 @@ function drawBuildScene(){
   bg();X.fillStyle='rgba(24,16,30,.18)';X.fillRect(0,0,VW,VH);
   backBtn();
   drawWolf();
+  const target=ST.sel?SLOTS.find(q=>q.id===ST.sel.slot):null;
   SLOTS.forEach((s,i)=>{
     if(ST.built[s.id])return;
-    X.fillStyle='rgba(224,122,95,.12)';rr(s.x,s.y,s.w,s.h,6);X.fill();
-    X.setLineDash([6,5]);X.strokeStyle=C.coral;X.lineWidth=1.6;rr(s.x,s.y,s.w,s.h,6);X.stroke();X.setLineDash([]);
-    text((i+1)+' '+s.name,s.x+s.w/2,s.y+s.h/2,12,C.coral,'center');
+    const on=target&&target.id===s.id,dim=target&&!on;
+    X.save();X.globalAlpha=dim?.35:1;
+    X.fillStyle=on?'rgba(87,199,173,.18)':'rgba(24,16,30,.5)';rr(s.x,s.y,s.w,s.h,6);X.fill();
+    X.setLineDash([7,5]);X.strokeStyle=on?C.teal:'rgba(239,224,189,.72)';X.lineWidth=on?3:1.8;
+    rr(s.x,s.y,s.w,s.h,6);X.stroke();X.setLineDash([]);
+    // 编号 + 名称压在深色小牌上，暖黄农场背景里也读得清
+    const label=(i+1)+' '+s.name;
+    X.font='13px "PingFang SC","Microsoft YaHei",sans-serif';
+    const tw=X.measureText(label).width+14;
+    X.fillStyle='rgba(24,16,30,.88)';rr(s.x+s.w/2-tw/2,s.y+s.h/2-11,tw,22,6);X.fill();
+    text(label,s.x+s.w/2,s.y+s.h/2,13,on?C.teal:C.paper,'center');
+    X.restore();
   });
   for(const s of SLOTS)if(ST.built[s.id])drawBuiltPart(s.id,ST.built[s.id]);
-  const n=nextSlot();
-  if(n&&ST.scene==='build'){
-    const s=SLOTS.find(q=>q.id===n.id),a=.4+.35*Math.sin(ST.t*4);
-    X.strokeStyle='rgba(87,199,173,'+a+')';X.lineWidth=3;rr(s.x-8,s.y-8,s.w+16,s.h+16,10);X.stroke();
+  if(target&&ST.scene==='build'){
+    const a=.55+.4*Math.sin(ST.t*5);
+    X.strokeStyle='rgba(87,199,173,'+a+')';X.lineWidth=3;
+    rr(target.x-8,target.y-8,target.w+16,target.h+16,10);X.stroke();
   }
   drawThumb();
   drawPig(880,420,150);
@@ -445,19 +458,41 @@ function drawBuildScene(){
 function drawBuild(){
   drawBuildScene();
   text('盖好房子，别让狼进来',480,42,26,C.paper,'center');
+  const target=ST.sel?SLOTS.find(q=>q.id===ST.sel.slot):null;
+  // 拿起后从料卡画虚线箭头到同号虚线框：给动线，不给尺寸答案
+  if(target&&ST.scene==='build'){
+    const i=ST.tray.indexOf(ST.sel),sx=56+i*152+72,sy=464;
+    const tx=target.x+target.w/2,ty=target.y+target.h/2,cx=sx+40,cy=(sy+ty)/2;
+    X.save();X.setLineDash([8,6]);X.strokeStyle='rgba(87,199,173,.85)';X.lineWidth=2.5;
+    X.beginPath();X.moveTo(sx,sy);X.quadraticCurveTo(cx,cy,tx,ty);X.stroke();X.setLineDash([]);
+    const ang=Math.atan2(ty-cy,tx-cx);
+    X.beginPath();X.moveTo(tx,ty);X.lineTo(tx-13*Math.cos(ang-.4),ty-13*Math.sin(ang-.4));
+    X.lineTo(tx-13*Math.cos(ang+.4),ty-13*Math.sin(ang+.4));X.closePath();
+    X.fillStyle=C.teal;X.fill();X.restore();
+  }
   ST.tray.forEach((p,i)=>{
-    const x=56+i*152,y=470,on=ST.sel===p;
-    X.fillStyle=on?'#3d6b5c':'rgba(30,22,38,.94)';rr(x,y,144,62,9);X.fill();
-    X.strokeStyle=p.used?'rgba(217,164,65,.3)':(on?C.teal:C.brass);X.lineWidth=2;rr(x,y,144,62,9);X.stroke();
+    const x=56+i*152,y=470,on=ST.sel===p,dy=on?6:0;
+    X.fillStyle=on?'#3d6b5c':'rgba(30,22,38,.94)';rr(x,y-dy,144,62,9);X.fill();
+    X.strokeStyle=p.used?'rgba(217,164,65,.3)':(on?C.teal:C.brass);X.lineWidth=on?3:2;
+    rr(x,y-dy,144,62,9);X.stroke();
     X.save();X.globalAlpha=p.used?.35:1;
-    pieceGlyph(p,x+32,y+31,44,34,on?C.teal:C.paper);
-    text(p.label,x+60,y+24,10,p.used?C.brassDim:C.paper,'left');
-    text(SLOTS.find(s=>s.id===p.slot).name,x+60,y+44,10,C.brass,'left');
+    const no=SLOTS.findIndex(s=>s.id===p.slot)+1;
+    pieceGlyph(p,x+32,y+31-dy,44,34,on?C.teal:C.paper);
+    text(p.label,x+60,y+24-dy,10,p.used?C.brassDim:C.paper,'left');
+    text(no+' '+SLOTS.find(s=>s.id===p.slot).name,x+60,y+44-dy,10,on?C.teal:C.brass,'left');
+    if(on)text('已拿起',x+126,y+11-dy,11,C.teal,'center');
     X.restore();
   });
   if(ST.wolfPause>0)text('装上一块 · 狼停一步',480,72,15,C.teal,'center');
   if(ST.wolfLeave)text('尺寸刚刚好，狼转身走掉',480,72,17,C.teal,'center');
-  if(ST.scene==='build'&&ST.sel)text('点一下房子上的虚线框装上去',480,448,14,C.brass,'center');
+  // 常驻两步操作条：不管有没有拿起，都告诉玩家现在该干嘛（沿用第 2 关「拿起 → 放」的语法）
+  X.fillStyle='rgba(24,16,30,.8)';rr(190,442,580,26,13);X.fill();
+  const bump=ST.bump&&ST.bump.t>0;
+  let tip;
+  if(bump)tip='这块材料不是这个框的 · 换一块试试';
+  else if(ST.sel)tip='已拿起「'+target.name+'」→ 点房子上 '+(SLOTS.findIndex(s=>s.id===ST.sel.slot)+1)+' 号虚线框装上去';
+  else tip='第 1 步：点下面的材料拿起来　→　第 2 步：点房子上同号的虚线框装上去';
+  text(tip,480,455,13,bump?C.coral:(ST.sel?C.teal:C.paper),'center');
 }
 
 /* ---------- 失败分镜：进不去，被大灰狼抓走 ---------- */
