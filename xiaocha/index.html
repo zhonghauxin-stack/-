@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>小铲 · 玩家账号的第二台专属终端</title>
 <style>
@@ -30,6 +31,7 @@ a{color:inherit;text-decoration:none}
 .nav-links a:hover{opacity:1}
 .nav-tag{font-size:12px;letter-spacing:.1em;opacity:.6}
 .nav-tag a{text-decoration:none;color:inherit;border-bottom:1px solid currentColor;padding-bottom:2px}
+.m-links{display:none}
 
 .hero{position:relative;height:100vh;min-height:620px;background:var(--deep);overflow:hidden;display:flex;align-items:center}
 .hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
@@ -128,6 +130,56 @@ section{position:relative}
 @media(max-width:560px){
   .grid4,.numbers,.steps{grid-template-columns:1fr}
   .stack{grid-template-columns:1fr}
+  .nav{height:56px;padding:0 20px}
+  .brand{font-size:18px}
+  .nav-tag{font-size:12px;letter-spacing:0;opacity:.85}
+  .nav-tag-label{display:none}
+  .nav-tag a{display:inline-block;padding:10px 0;border-bottom:0;font-size:13px}
+  .m-links{display:flex;position:fixed;top:56px;left:0;right:0;height:40px;z-index:49;align-items:center;gap:20px;
+    overflow-x:auto;white-space:nowrap;padding:0 20px;background:rgba(255,255,255,.96);color:var(--ink);
+    font-size:12px;box-shadow:0 1px 0 var(--line);backdrop-filter:blur(12px);scrollbar-width:none;
+    opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .25s,transform .25s}
+  .m-links::-webkit-scrollbar{display:none}
+  .m-links.show{opacity:1;transform:none;pointer-events:auto}
+  .m-links a{opacity:.75;flex:none}
+  section[id]{scroll-margin-top:100px}
+  .hero{min-height:560px}
+  .hero-txt{padding-left:24px;padding-right:24px}
+  .eyebrow{font-size:11px;letter-spacing:.24em;margin-bottom:20px}
+  .hero h1{font-size:72px;margin-bottom:18px}
+  .hero-sub{font-size:28px;margin-bottom:18px}
+  .hero-desc{font-size:15px;line-height:1.75}
+  .scroll-hint{bottom:24px}
+  .wrap{padding:0 24px}
+  .claim{padding:72px 0 56px}
+  .claim h2{font-size:32px;line-height:1.28}
+  .claim p.sub{font-size:15px}
+  .numbers{margin-top:48px;padding-top:32px;gap:22px}
+  .numbers .n{font-size:40px}
+  .numbers .l{font-size:12px}
+  .grid4 .cell{min-height:0;padding:28px 24px}
+  .grid4 .idx{margin-bottom:14px}
+  .grid4 h3{font-size:21px}
+  .grid4 p{line-height:1.7}
+  .feature,.biz{padding:72px 0}
+  .feature h2,.biz h2{font-size:32px;line-height:1.28}
+  .kicker{font-size:12px;letter-spacing:.2em;margin-bottom:16px}
+  .lead{font-size:16px;line-height:1.75;margin-top:18px}
+  .split{margin-top:36px;gap:28px}
+  .stack{gap:10px}
+  .stack figcaption{font-size:11px;padding:16px 10px 8px}
+  .wide{margin-top:28px}
+  .wide figcaption{font-size:12px}
+  .points{gap:18px}
+  .points h4{font-size:17px}
+  .foot{font-size:12.5px;line-height:1.9;opacity:.7;margin-top:36px}
+  .big-num{font-size:100px}
+  .big-cap{font-size:19px}
+  .steps .s{padding:24px}
+  .ask{padding:24px;margin-top:36px}
+  .end{padding:88px 0}
+  .end h2{font-size:26px;line-height:1.5}
+  .end p{font-size:13px}
 }
 </style>
 </head>
@@ -143,8 +195,17 @@ section{position:relative}
     <a href="#3d">敢想层</a>
     <a href="#biz">商业化</a>
   </nav>
-  <div class="nav-tag">金铲铲之战 · 产品概念　<a href="../">← 返回作品集</a></div>
+  <div class="nav-tag"><span class="nav-tag-label">金铲铲之战 · 产品概念　</span><a href="../">← 返回作品集</a></div>
 </header>
+
+<nav class="m-links" id="mlinks">
+  <a href="#near">两个好友</a>
+  <a href="#light">40GB</a>
+  <a href="#body">产品</a>
+  <a href="#carry">更随身</a>
+  <a href="#3d">敢想层</a>
+  <a href="#biz">商业化</a>
+</nav>
 
 <section class="hero">
   <video autoplay muted loop playsinline poster="assets/video/01_wall_wake.jpg">
@@ -313,7 +374,8 @@ section{position:relative}
 <script>
 (function(){
   var nav=document.getElementById('nav');
-  var onScroll=function(){ nav.classList.toggle('solid', window.scrollY>window.innerHeight*.72); };
+  var mlinks=document.getElementById('mlinks');
+  var onScroll=function(){ var past=window.scrollY>window.innerHeight*.72; nav.classList.toggle('solid',past); if(mlinks) mlinks.classList.toggle('show',past); };
   onScroll(); window.addEventListener('scroll',onScroll,{passive:true});
 
   var io=new IntersectionObserver(function(es){
