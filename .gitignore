@@ -7,3 +7,6 @@ generated-images/
 *.bak_*
 .workbuddy/
 analyze_pptx.py
+
+# WorkBuddy 媒体缓存，不入库
+*.miora
