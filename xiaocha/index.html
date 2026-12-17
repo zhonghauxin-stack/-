@@ -23,7 +23,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 img,video{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 
-.nav{position:fixed;top:0;left:0;right:0;height:64px;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(24px,5vw,80px);color:#fff;transition:background .35s,color .35s,box-shadow .35s}
+.nav{position:fixed;top:0;left:0;right:0;height:64px;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(24px,5vw,80px);color:var(--ink);transition:background .35s,color .35s,box-shadow .35s}
 .nav.solid{background:rgba(255,255,255,.94);color:var(--ink);box-shadow:0 1px 0 var(--line);backdrop-filter:blur(12px)}
 .brand{font-size:20px;font-weight:700;letter-spacing:.12em}
 .nav-links{display:flex;gap:clamp(18px,3vw,44px);font-size:14px;font-weight:500}
@@ -32,15 +32,15 @@ a{color:inherit;text-decoration:none}
 .nav-tag{font-size:12px;letter-spacing:.1em;opacity:.6}
 .m-links{display:none}
 
-.hero{position:relative;height:100vh;min-height:620px;background:var(--deep);overflow:hidden;display:flex;align-items:center}
-.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
-.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,14,26,.86) 0%,rgba(8,14,26,.5) 52%,rgba(8,14,26,.15) 100%)}
-.hero-txt{position:relative;z-index:2;padding-left:clamp(28px,8vw,140px);max-width:760px;color:#fff}
-.eyebrow{font-size:13px;letter-spacing:.32em;opacity:.72;margin-bottom:28px}
+.hero{position:relative;height:100vh;min-height:620px;background:#E6A9C6;overflow:hidden;display:flex;align-items:center}
+.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.7) 38%,rgba(255,255,255,.04) 74%)}
+.hero-txt{position:relative;z-index:2;padding-left:clamp(28px,8vw,140px);max-width:760px;color:var(--ink)}
+.eyebrow{font-size:13px;letter-spacing:.32em;color:var(--blue);opacity:.9;margin-bottom:28px}
 .hero h1{font-size:clamp(76px,13vw,168px);font-weight:700;letter-spacing:.06em;line-height:1;margin-bottom:24px}
 .hero-sub{font-size:clamp(26px,3.6vw,48px);font-weight:600;letter-spacing:.02em;margin-bottom:24px}
-.hero-desc{font-size:clamp(15px,1.4vw,19px);line-height:1.9;opacity:.82;max-width:520px}
-.scroll-hint{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:2;color:#fff;font-size:12px;letter-spacing:.24em;opacity:.7;display:flex;flex-direction:column;align-items:center;gap:12px}
+.hero-desc{font-size:clamp(15px,1.4vw,19px);line-height:1.9;opacity:.78;max-width:520px}
+.scroll-hint{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:2;color:var(--ink);font-size:12px;letter-spacing:.24em;opacity:.7;display:flex;flex-direction:column;align-items:center;gap:12px}
 .scroll-hint i{display:block;width:1px;height:38px;background:currentColor;opacity:.6;animation:drop 1.8s ease-in-out infinite}
 @keyframes drop{0%,100%{transform:scaleY(.5);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
 
@@ -140,7 +140,10 @@ section{position:relative}
   .m-links.show{opacity:1;transform:none;pointer-events:auto}
   .m-links a{opacity:.75;flex:none}
   section[id]{scroll-margin-top:100px}
-  .hero{min-height:560px}
+  .hero{min-height:560px;display:flex;align-items:flex-start}
+  .hero video{top:auto;bottom:6%;left:0;right:0;width:100%;height:auto;max-height:52%;object-fit:contain}
+  .hero-txt{padding-top:104px}
+  .hero-shade{background:linear-gradient(180deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.52) 48%,rgba(255,255,255,0) 74%)}
   .hero-txt{padding-left:24px;padding-right:24px}
   .eyebrow{font-size:11px;letter-spacing:.24em;margin-bottom:20px}
   .hero h1{font-size:72px;margin-bottom:18px}
@@ -205,8 +208,8 @@ section{position:relative}
 </nav>
 
 <section class="hero">
-  <video autoplay muted loop playsinline poster="assets/video/01_wall_wake.jpg">
-    <source src="assets/video/01_wall_wake.mp4" type="video/mp4">
+  <video autoplay muted loop playsinline poster="assets/video/03_product_360.jpg">
+    <source src="assets/video/03_product_360.mp4" type="video/mp4">
   </video>
   <div class="hero-shade"></div>
   <div class="hero-txt">
@@ -244,7 +247,7 @@ section{position:relative}
     <h2 class="reveal">看见好友屏幕的<em>那一刻</em></h2>
     <p class="lead reveal">不一定是协作玩法。两名好友在同一局匹配里，能看到对方的屏幕本身就是乐趣；大屏双宫格全量镜像，窥屏是社交，不是漏洞。</p>
     <div class="split reveal">
-      <div class="media"><img src="assets/img/scan_qr.jpg" alt="好友扫码后电视分屏连接成功"></div>
+      <div class="media"><video autoplay muted loop playsinline poster="assets/video/01_wall_wake.jpg"><source src="assets/video/01_wall_wake.mp4" type="video/mp4"></video></div>
       <div class="points">
         <div class="pt"><h4>扫码 → 分屏 → 同一局</h4><p>电视左边二维码等待连接，右边两个头像显示已连接成功。</p></div>
         <div class="pt"><h4>一个会话，两路视图</h4><p>官方服务器保持 1 个对局会话；腹部按账号渲染 2 路同源视图，天然同帧无抖动。</p></div>
