@@ -83,6 +83,11 @@ section{position:relative}
 .wide{position:relative;margin-top:clamp(30px,4vw,56px)}
 .wide img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#F7E3EF;border-radius:14px}
 .wide video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;display:block}
+.film-player{margin-top:clamp(30px,4vw,56px);border-radius:14px;overflow:hidden;background:#000}
+.film-player video{width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+.film-note{font-size:12px;line-height:1.8;opacity:.55;margin-top:22px}
+.hero-cta{display:inline-flex;align-items:center;gap:10px;margin-top:30px;padding:14px 24px;border-radius:999px;background:var(--navy);color:#fff;font-size:14px;letter-spacing:.06em;text-decoration:none;transition:transform .2s,opacity .2s}
+.hero-cta:hover{transform:translateY(-2px);opacity:.92}
 .wide figcaption{font-size:13px;color:var(--ink-sub);margin-top:14px;text-align:center;letter-spacing:.04em}
 .lead strong{font-weight:700;color:var(--ink)}
 .points{display:grid;gap:22px}
@@ -133,6 +138,7 @@ section{position:relative}
   .nav{height:56px;padding:0 20px}
   .brand{font-size:18px}
   .nav-tag{font-size:12px;letter-spacing:0;opacity:.85}
+  .hero-cta{display:none}
   .m-links{display:flex;position:fixed;top:56px;left:0;right:0;height:40px;z-index:49;align-items:center;gap:20px;
     overflow-x:auto;white-space:nowrap;padding:0 20px;background:rgba(255,255,255,.96);color:var(--ink);
     font-size:12px;box-shadow:0 1px 0 var(--line);backdrop-filter:blur(12px);scrollbar-width:none;
@@ -189,6 +195,7 @@ section{position:relative}
 <header class="nav" id="nav">
   <div class="brand">小铲</div>
   <nav class="nav-links">
+    <a href="#film">完整流程</a>
     <a href="#near">两个好友</a>
     <a href="#light">40GB</a>
     <a href="#body">产品</a>
@@ -200,6 +207,7 @@ section{position:relative}
 </header>
 
 <nav class="m-links" id="mlinks">
+  <a href="#film">完整流程</a>
   <a href="#near">两个好友</a>
   <a href="#light">40GB</a>
   <a href="#body">产品</a>
@@ -218,8 +226,19 @@ section{position:relative}
     <h1>小铲</h1>
     <p class="hero-sub">给两个好友一面墙</p>
     <p class="hero-desc">玩家账号的第二台专属终端。好友到家，不用装 40GB，扫码就能在同一局匹配里看到彼此的屏幕。</p>
+    <a class="hero-cta" href="#film">观看完整流程 · 68s <span>↓</span></a>
   </div>
   <div class="scroll-hint">向下滚动<i></i></div>
+</section>
+
+<section class="feature dark film" id="film">
+  <div class="wrap">
+    <div class="kicker reveal">完整使用流程 · 68 秒</div>
+    <h2 class="reveal">一镜看完，<em>从产品到两个人坐下来</em></h2>
+    <p class="lead reveal">产品自转 → 拔头带走 → 在家更新与连电视 → 手机当手柄 → 语音也能玩 → 先送后卖。章节卡与角标说明产品设定，画面均为现有概念素材串剪。</p>
+    <div class="film-player reveal"><video controls playsinline preload="none" poster="assets/video/08_full_flow.jpg"><source src="assets/video/08_full_flow.mp4" type="video/mp4"></video></div>
+    <p class="film-note reveal"><b>*</b> 概念片静音，可拖动进度或全屏观看；非最终界面，画面顺序即产品叙事顺序。</p>
+  </div>
 </section>
 
 <section class="claim">
@@ -392,7 +411,7 @@ section{position:relative}
       else v.pause();
     });
   },{threshold:.25});
-  document.querySelectorAll('video').forEach(function(v){ vio.observe(v); });
+  document.querySelectorAll('video:not([controls])').forEach(function(v){ vio.observe(v); });
 })();
 </script>
 </body>
