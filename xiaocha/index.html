@@ -82,6 +82,7 @@ section{position:relative}
 .stack figcaption{position:absolute;left:0;right:0;bottom:0;padding:20px 14px 10px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .wide{position:relative;margin-top:clamp(30px,4vw,56px)}
 .wide img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#F7E3EF;border-radius:14px}
+.wide video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;display:block}
 .wide figcaption{font-size:13px;color:var(--ink-sub);margin-top:14px;text-align:center;letter-spacing:.04em}
 .lead strong{font-weight:700;color:var(--ink)}
 .points{display:grid;gap:22px}
@@ -319,21 +320,22 @@ section{position:relative}
   <div class="wrap">
     <div class="kicker reveal">在一起，更随身</div>
     <h2 class="reveal">出门，<em>拔头就走</em></h2>
-    <p class="lead reveal">头是身份与数据，身体是场地；拔走后机身无数据不工作。<strong>插头可缩回头部</strong>，平时就是掌心大的一枚挂件，插手机时才弹出。舌头抽出成托槽，版本与存档随身。</p>
+    <p class="lead reveal">头是身份与数据，身体是场地；拔走后机身无数据不工作。掌心大的一枚挂件，<strong>揣兜就能带走</strong>；到地方抽出短线接手机，读包不走无线。</p>
+    <figure class="wide reveal"><video autoplay muted loop playsinline poster="assets/video/07_pull_and_go.jpg"><source src="assets/video/07_pull_and_go.mp4" type="video/mp4"></video><figcaption>拔头 → 揣兜 → 抽出短线连手机 · 一镜看完外出态</figcaption></figure>
     <div class="stack reveal">
-      <figure><img src="assets/img/tongue_stand_empty.jpg" alt="没放手机之前的小龙头"><figcaption>没放手机 · 舌头抽出</figcaption></figure>
-      <figure><img src="assets/img/tongue_stand_withphone.jpg" alt="放上手机后小龙头被挡住"><figcaption>放上手机 · 只露一小截舌头托槽</figcaption></figure>
+      <figure><img src="assets/img/head_usb_neck.jpg" alt="拔头瞬间，头部下方露出 USB-C 公头"><figcaption>拔头 · 颈部 USB-C 公头</figcaption></figure>
+      <figure><img src="assets/img/head_pocket.jpg" alt="小龙头揣进牛仔裤口袋，无头机身留在底座"><figcaption>揣兜 · 身体留在底座</figcaption></figure>
     </div>
     <div class="split reveal">
       <div class="media square"><img src="assets/img/body_usb_neck.jpg" alt="机身颈部露出的接口"></div>
       <div class="points">
         <div class="pt"><h4>拔头，等于拿走 2TB</h4><p>存储全在头部，机身颈部只留接口；头拔走后，机身没有数据也就不工作。</p></div>
-        <div class="pt"><h4>插头可缩回</h4><p>USB-C 公头（读包与供电两用）收进头内，当挂件不硌手、不刮包；直插手机才弹出。</p></div>
-        <div class="pt"><h4>挂环与三视图</h4><p>顶部金属挂环变钥匙扣；正面笑脸、侧面吐舌、背面圆环，一个头就是一个角色。</p></div>
+        <div class="pt"><h4>抽出短线，不挡手</h4><p>头部自带 USB-C 公头插回机身；外出时改为抽出约 20cm 短线，末端 L 型直角接头接手机，头放在桌上，手不被卡住。</p></div>
+        <div class="pt"><h4>本地直连，读包最稳</h4><p>短线仍是 USB 总线直连，不受无线环境影响；头部只供包体与存档，算力由手机自身芯片承担。</p></div>
       </div>
     </div>
-    <figure class="wide reveal"><img src="assets/img/head_3views.jpg" alt="小龙头正面侧面背面三视图"><figcaption>正面 / 侧面 / 背面 · 底部可缩回插头与顶部挂环</figcaption></figure>
-    <p class="foot"><b>*</b> 小龙头掌心大小，手机会把它整个挡住 —— 这才是真实比例。外出态由手机自身芯片承担算力，蓝牙只负责唤醒与指令，画面走 Wi-Fi。<b>*</b> 插头采用可伸缩结构，收起时头部完整可做挂件，弹出时为 USB-C 公头；此为结构设定，行程与插拔耐久需结构工程确认。</p>
+    <figure class="wide reveal"><img src="assets/img/head_3views.jpg" alt="小龙头正面侧面背面三视图"><figcaption>正面 / 侧面 / 背面 · 顶部挂环与可收纳短线，一个头就是一个角色</figcaption></figure>
+    <p class="foot"><b>*</b> 外出态由手机自身芯片承担算力并本地出画面；头部经短线只传包体与存档数据，不传实时视频，蓝牙仅负责唤醒与指令。<b>*</b> 「抽出短线 + L 型直角接头」为结构设定，线材寿命、收纳行程与插拔耐久需结构工程确认；头部自带公头可直插手机作应急档，但会挡手，短线是默认档。</p>
   </div>
 </section>
 
@@ -352,7 +354,7 @@ section{position:relative}
       <h3>第一步：投影仪简化版，把假设先验证掉</h3>
       <ul>
         <li>配置：投影光机 + 一颗 SoC + 512G/1T</li>
-        <li>保留：语音唤醒、蓝牙指令、Wi-Fi 画面、梯形校正首启、铲铲 Link 原型</li>
+        <li>保留：语音唤醒、蓝牙指令、Wi-Fi 控件回传、梯形校正首启、铲铲 Link 原型</li>
         <li>暂时砍掉：2TB、可换 IP 头、3D 眼镜、多人 4/8 人 Pro</li>
         <li>验证目标：两个好友分屏共玩，到底有没有乐趣</li>
         <li>简化版 BOM 约 1500–2500；完整定义款 2500–4000</li>
