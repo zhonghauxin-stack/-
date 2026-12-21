@@ -190,9 +190,10 @@ section{position:relative}
 <header class="nav" id="nav">
   <div class="brand">小铲</div>
   <nav class="nav-links">
-    <a href="#near">两个好友</a>
     <a href="#light">40GB</a>
     <a href="#body">产品</a>
+    <a href="#room">投影仪</a>
+    <a href="#near">两个好友</a>
     <a href="#carry">更随身</a>
     <a href="#3d">敢想层</a>
     <a href="#biz">商业化</a>
@@ -201,9 +202,10 @@ section{position:relative}
 </header>
 
 <nav class="m-links" id="mlinks">
-  <a href="#near">两个好友</a>
   <a href="#light">40GB</a>
   <a href="#body">产品</a>
+  <a href="#room">投影仪</a>
+  <a href="#near">两个好友</a>
   <a href="#carry">更随身</a>
   <a href="#3d">敢想层</a>
   <a href="#biz">商业化</a>
@@ -242,33 +244,6 @@ section{position:relative}
   <div class="cell reveal"><div class="idx">03</div><h3>一次扫码</h3><p>好友免装完整包体，登自己的账号，扫码授权等于登录第二台专属终端</p></div>
   <div class="cell reveal"><div class="idx">04</div><h3>一颗 SoC</h3><p>不是空壳投屏盒：GPU、主板、关节电机、电池都在机身里</p></div>
 </div>
-
-<section class="feature dark room">
-  <div class="wrap">
-    <div class="kicker reveal">第一幕 · 一个人的寝室</div>
-    <h2 class="reveal">不用电视，<em>一面墙就够了</em></h2>
-    <p class="lead reveal">回到寝室，光机点亮那面白墙，铲铲 Link 连接成功。光机就在机身里，内部直连不占 Wi-Fi；好友还没到，先自己开一局。</p>
-    <div class="media reveal"><video autoplay muted loop playsinline poster="assets/video/01_wall_wake.jpg"><source src="assets/video/01_wall_wake.mp4" type="video/mp4"></video></div>
-    <p class="foot"><b>*</b> 显示输出的优先顺序：先自带光机投任意一面墙，再由 HDMI / HD 接口接电视；两台手机只做控件输入与回传。<b>*</b> 首启做一次四点梯形校正即可，投影仪挪动位置后需重新校准。</p>
-  </div>
-</section>
-
-<section class="feature" id="near">
-  <div class="wrap">
-    <div class="kicker reveal">在一起，更近</div>
-    <h2 class="reveal">看见好友屏幕的<em>那一刻</em></h2>
-    <p class="lead reveal">不一定是协作玩法。两名好友在同一局匹配里，能看到对方的屏幕本身就是乐趣；大屏双宫格全量镜像，窥屏是社交，不是漏洞。</p>
-    <div class="split reveal">
-      <div class="media"><video autoplay muted loop playsinline poster="assets/video/06_login_duo.jpg"><source src="assets/video/06_login_duo.mp4" type="video/mp4"></video></div>
-      <div class="points">
-        <div class="pt"><h4>扫码 → 校准 → 双宫格同一局</h4><p>电视左边二维码等待连接，右边显示「分辨率操控已校准」；连上即左右双宫格同局匹配。</p></div>
-        <div class="pt"><h4>一个会话，两路视图</h4><p>官方服务器保持 1 个对局会话；腹部按账号渲染 2 路同源视图，天然同帧无抖动。</p></div>
-        <div class="pt"><h4>居家态，手机只是显示器</h4><p>不必在盒子里跑两个完整游戏实例，算力接近导播档，手机侧只需解码与触控回传。</p></div>
-      </div>
-    </div>
-    <p class="foot"><b>*</b> 算力归属按形态切换：居家态由腹部 SoC 渲染、手机纯显示；外出态反过来，手机自身芯片承担算力，头部只供包体。<b>*</b> 官方多视图 / 观战接口、新终端认证与反外挂设备指纹需项目组协同；此处为概念呈现，非已实现功能。</p>
-  </div>
-</section>
 
 <section class="feature dark" id="light">
   <div class="wrap">
@@ -309,21 +284,40 @@ section{position:relative}
   </div>
 </section>
 
-<section class="feature dark" id="3d">
+<section class="feature dark room" id="room">
   <div class="wrap">
-    <div class="kicker reveal">在一起，更敢想</div>
-    <h2 class="reveal">3D 眼镜：<em>一个模式</em>，不是全天候卖点</h2>
-    <p class="lead reveal">金铲铲本就是 3D 场景，带深度缓冲与多摄像机。腹部多渲一路左右眼视差即可，几乎零美术成本。</p>
+    <div class="kicker reveal">第一幕 · 一个人的寝室</div>
+    <h2 class="reveal">不用电视，<em>一面墙就够了</em></h2>
+    <p class="lead reveal">回到寝室，光机点亮那面白墙，铲铲 Link 连接成功。光机就在机身里，内部直连不占 Wi-Fi；好友还没到，先自己开一局。</p>
+    <div class="media reveal"><video autoplay muted loop playsinline poster="assets/video/01_wall_wake.jpg"><source src="assets/video/01_wall_wake.mp4" type="video/mp4"></video></div>
+    <p class="foot"><b>*</b> 显示输出的优先顺序：先自带光机投任意一面墙，再由 HDMI / HD 接口接电视；两台手机只做控件输入与回传。<b>*</b> 首启做一次四点梯形校正即可，投影仪挪动位置后需重新校准。</p>
+  </div>
+</section>
+
+<section class="feature pale calib">
+  <div class="wrap">
+    <div class="kicker reveal">第二幕 · 调试同一面墙</div>
+    <h2 class="reveal">首启一次，<em>四个点对齐</em></h2>
+    <p class="lead reveal">她拿手机对投影做四点梯形校正，拖完出「OK 确定」。手机是控件区，眼睛全程盯墙；电视分辨率固定可直接线性映射，投影挪动位置才需要重新校准。</p>
+    <div class="media reveal"><video autoplay muted loop playsinline poster="assets/video/09_calibrate.jpg"><source src="assets/video/09_calibrate.mp4" type="video/mp4"></video></div>
+    <p class="foot"><b>*</b> 校准后手机只显示网格与圈状控件占位，触碰即定位、离散锚点自动吸附；接下来同学扫码就能加入同一面墙，不必装完整包体。</p>
+  </div>
+</section>
+
+<section class="feature" id="near">
+  <div class="wrap">
+    <div class="kicker reveal">在一起，更近</div>
+    <h2 class="reveal">看见好友屏幕的<em>那一刻</em></h2>
+    <p class="lead reveal">不一定是协作玩法。两名好友在同一局匹配里，能看到对方的屏幕本身就是乐趣；大屏双宫格全量镜像，窥屏是社交，不是漏洞；没有投影仪，HDMI 接电视同样成立，这一路不过网络编解码，双宫格最稳。</p>
     <div class="split reveal">
-      <div class="media"><img src="assets/img/tft_3d.jpg" alt="金铲铲棋盘与小小英雄站场"></div>
+      <div class="media"><video autoplay muted loop playsinline poster="assets/video/06_login_duo.jpg"><source src="assets/video/06_login_duo.mp4" type="video/mp4"></video></div>
       <div class="points">
-        <div class="pt"><h4>谁戴 · 客厅两人各一副</h4><p>被动偏振，像普通墨镜；无电池、无同步、无快门。</p></div>
-        <div class="pt"><h4>看什么 · 一块共享立体棋盘</h4><p>棋子浮出墙面、小小英雄站进客厅、赛事立体导播。</p></div>
-        <div class="pt"><h4>什么时候开 · 夜间立体模式</h4><p>偏振再吃亮度，叠加光机与 SoC 双热源，限暗光。</p></div>
-        <div class="pt"><h4>不做什么 · 首发边界</h4><p>不做双宫格各自立体、不做 VR 头显；各自手机仍私有操作。</p></div>
+        <div class="pt"><h4>扫码 → 校准 → 双宫格同一局</h4><p>电视左边二维码等待连接，右边显示「分辨率操控已校准」；连上即左右双宫格同局匹配。</p></div>
+        <div class="pt"><h4>一个会话，两路视图</h4><p>官方服务器保持 1 个对局会话；腹部按账号渲染 2 路同源视图，天然同帧无抖动。</p></div>
+        <div class="pt"><h4>居家态，手机只是显示器</h4><p>不必在盒子里跑两个完整游戏实例，算力接近导播档，手机侧只需解码与触控回传。</p></div>
       </div>
     </div>
-    <p class="foot"><b>*</b> 游戏画面为项目组提供截图，仅用于说明「现成 3D 资产可复用」；实际效果以上线版本为准。</p>
+    <p class="foot"><b>*</b> 算力归属按形态切换：居家态由腹部 SoC 渲染、手机纯显示；外出态反过来，手机自身芯片承担算力，头部只供包体。<b>*</b> 官方多视图 / 观战接口、新终端认证与反外挂设备指纹需项目组协同；此处为概念呈现，非已实现功能。</p>
   </div>
 </section>
 
@@ -331,7 +325,7 @@ section{position:relative}
   <div class="wrap">
     <div class="kicker reveal">在一起，更随身</div>
     <h2 class="reveal">出门，<em>拔头就走</em></h2>
-    <p class="lead reveal">头是身份与数据，身体是场地；拔走后机身无数据不工作。掌心大的一枚挂件，<strong>揣兜就能带走</strong>；到地方抽出短线接手机，读包不走无线。</p>
+    <p class="lead reveal">头是身份与数据，身体是场地；拔走后机身无数据不工作。掌心大的一枚挂件，<strong>揣兜就能带走</strong>；到地方抽出短线接手机，读包不走无线 —— 手机本身没有大容量也不怕，2TB 在头上。</p>
     <figure class="wide reveal"><video autoplay muted loop playsinline poster="assets/video/07_pull_and_go.jpg"><source src="assets/video/07_pull_and_go.mp4" type="video/mp4"></video><figcaption>拔头 → 揣兜 → 抽出短线连手机 · 一镜看完外出态</figcaption></figure>
     <div class="stack reveal">
       <figure><img src="assets/img/head_usb_neck.jpg" alt="拔头瞬间，头部下方露出 USB-C 公头"><figcaption>拔头 · 颈部 USB-C 公头</figcaption></figure>
@@ -347,6 +341,24 @@ section{position:relative}
     </div>
     <figure class="wide reveal"><img src="assets/img/head_3views.jpg" alt="小龙头正面侧面背面三视图"><figcaption>正面 / 侧面 / 背面 · 顶部挂环与可收纳短线，一个头就是一个角色</figcaption></figure>
     <p class="foot"><b>*</b> 外出态由手机自身芯片承担算力并本地出画面；头部经短线只传包体与存档数据，不传实时视频，蓝牙仅负责唤醒与指令。<b>*</b> 「抽出短线 + L 型直角接头」为结构设定，线材寿命、收纳行程与插拔耐久需结构工程确认；头部自带公头可直插手机作应急档，但会挡手，短线是默认档。</p>
+  </div>
+</section>
+
+<section class="feature dark" id="3d">
+  <div class="wrap">
+    <div class="kicker reveal">在一起，更敢想</div>
+    <h2 class="reveal">3D 眼镜：<em>一个模式</em>，不是全天候卖点</h2>
+    <p class="lead reveal">金铲铲本就是 3D 场景，带深度缓冲与多摄像机。腹部多渲一路左右眼视差即可，几乎零美术成本。</p>
+    <div class="split reveal">
+      <div class="media"><img src="assets/img/tft_3d.jpg" alt="金铲铲棋盘与小小英雄站场"></div>
+      <div class="points">
+        <div class="pt"><h4>谁戴 · 客厅两人各一副</h4><p>被动偏振，像普通墨镜；无电池、无同步、无快门。</p></div>
+        <div class="pt"><h4>看什么 · 一块共享立体棋盘</h4><p>棋子浮出墙面、小小英雄站进客厅、赛事立体导播。</p></div>
+        <div class="pt"><h4>什么时候开 · 夜间立体模式</h4><p>偏振再吃亮度，叠加光机与 SoC 双热源，限暗光。</p></div>
+        <div class="pt"><h4>不做什么 · 首发边界</h4><p>不做双宫格各自立体、不做 VR 头显；各自手机仍私有操作。</p></div>
+      </div>
+    </div>
+    <p class="foot"><b>*</b> 游戏画面为项目组提供截图，仅用于说明「现成 3D 资产可复用」；实际效果以上线版本为准。</p>
   </div>
 </section>
 
