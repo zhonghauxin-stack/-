@@ -77,6 +77,7 @@ section{position:relative}
 .media img,.media video{width:100%;height:100%;object-fit:cover;aspect-ratio:16/9}
 .media.square img{aspect-ratio:4/3;object-fit:contain;background:#161C2B}
 .stack{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stack.gap{margin-top:clamp(20px,3vw,36px)}
 .stack figure{position:relative;border-radius:12px;overflow:hidden}
 .stack img{aspect-ratio:16/9;object-fit:cover;width:100%}
 .stack figcaption{position:absolute;left:0;right:0;bottom:0;padding:20px 14px 10px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6))}
@@ -347,10 +348,10 @@ section{position:relative}
 <section class="feature dark" id="3d">
   <div class="wrap">
     <div class="kicker reveal">在一起，更敢想</div>
-    <h2 class="reveal">3D 眼镜：<em>一个模式</em>，不是全天候卖点</h2>
-    <p class="lead reveal">金铲铲本就是 3D 场景，带深度缓冲与多摄像机。腹部多渲一路左右眼视差即可，几乎零美术成本。</p>
+    <h2 class="reveal">3D 眼镜：<em>一个模式</em></h2>
+    <p class="lead reveal">不是全天候卖点。金铲铲本就是 3D 场景，带深度缓冲与多摄像机。腹部多渲一路左右眼视差即可，几乎零美术成本；戴上眼镜，棋盘就从屏幕里浮出来。</p>
     <div class="split reveal">
-      <div class="media"><img src="assets/img/tft_3d.jpg" alt="金铲铲棋盘与小小英雄站场"></div>
+      <div class="media"><video autoplay muted loop playsinline poster="assets/video/10_3d_stereo.jpg"><source src="assets/video/10_3d_stereo.mp4" type="video/mp4"></video></div>
       <div class="points">
         <div class="pt"><h4>谁戴 · 客厅两人各一副</h4><p>被动偏振，像普通墨镜；无电池、无同步、无快门。</p></div>
         <div class="pt"><h4>看什么 · 一块共享立体棋盘</h4><p>棋子浮出墙面、小小英雄站进客厅、赛事立体导播。</p></div>
@@ -358,7 +359,11 @@ section{position:relative}
         <div class="pt"><h4>不做什么 · 首发边界</h4><p>不做双宫格各自立体、不做 VR 头显；各自手机仍私有操作。</p></div>
       </div>
     </div>
-    <p class="foot"><b>*</b> 游戏画面为项目组提供截图，仅用于说明「现成 3D 资产可复用」；实际效果以上线版本为准。</p>
+    <div class="stack gap reveal">
+      <figure><img src="assets/img/3d_flat.jpg" alt="普通大屏下的金铲铲棋盘"><figcaption>普通大屏 · 平面棋盘</figcaption></figure>
+      <figure><img src="assets/img/3d_stereo.jpg" alt="戴上 3D 眼镜后棋盘与光弹浮出屏幕"><figcaption>戴上眼镜 · 立体出屏</figcaption></figure>
+    </div>
+    <p class="foot"><b>*</b> 立体画面为概念演示，眼镜形态与实现以结构设定为准（被动偏振、无电池、无快门）；实际效果以上线版本为准。</p>
   </div>
 </section>
 
