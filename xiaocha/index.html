@@ -85,6 +85,9 @@ section{position:relative}
 .wide img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#161C2B;border-radius:14px}
 .wide video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;display:block}
 .wide figcaption{font-size:13px;color:var(--ink-sub);margin-top:14px;text-align:center;letter-spacing:.04em}
+.quad{margin-top:clamp(30px,4vw,56px)}
+.quad img{width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;background:#0B0F17;border-radius:14px}
+.quad figcaption{font-size:13px;color:var(--ink-sub);margin-top:14px;text-align:center;letter-spacing:.04em}
 .lead strong{font-weight:700;color:var(--ink)}
 .points{display:grid;gap:22px}
 .points .pt{border-left:2px solid var(--blue);padding-left:20px}
@@ -167,6 +170,7 @@ section{position:relative}
   .feature h2,.biz h2{font-size:32px;line-height:1.28}
   .room h2{font-size:28px}
   .duo h2{font-size:28px}
+  #position h2{font-size:28px}
   .kicker{font-size:12px;letter-spacing:.2em;margin-bottom:16px}
   .lead{font-size:16px;line-height:1.75;margin-top:18px}
   .split{margin-top:36px;gap:28px}
@@ -174,6 +178,8 @@ section{position:relative}
   .stack figcaption{font-size:11px;padding:16px 10px 8px}
   .wide{margin-top:28px}
   .wide figcaption{font-size:12px}
+  .quad{margin-top:28px}
+  .quad figcaption{font-size:12px}
   .points{gap:18px}
   .points h4{font-size:17px}
   .foot{font-size:12.5px;line-height:1.9;opacity:.7;margin-top:36px}
@@ -192,6 +198,7 @@ section{position:relative}
 <header class="nav" id="nav">
   <div class="brand">小铲</div>
   <nav class="nav-links">
+    <a href="#position">定位</a>
     <a href="#light">40GB</a>
     <a href="#body">产品</a>
     <a href="#room">投影仪</a>
@@ -204,6 +211,7 @@ section{position:relative}
 </header>
 
 <nav class="m-links" id="mlinks">
+  <a href="#position">定位</a>
   <a href="#light">40GB</a>
   <a href="#body">产品</a>
   <a href="#room">投影仪</a>
@@ -225,6 +233,16 @@ section{position:relative}
     <p class="hero-desc">玩家账号的第二台专属终端。好友到家，不用装 40GB，扫码就能在同一局匹配里看到彼此的屏幕。</p>
   </div>
   <div class="scroll-hint">向下滚动<i></i></div>
+</section>
+
+<section class="feature dark" id="position">
+  <div class="wrap">
+    <div class="kicker reveal">产品定位 · 先看清位置</div>
+    <h2 class="reveal">别人做配件，<em>它绑定账号</em></h2>
+    <p class="lead reveal">横轴看绑不绑游戏账号与专属内容，纵轴看是工具还是收藏身份。别人做收藏配件或通用显示，只有小铲同时绑定账号、包体与身份，还自带光机与本地算力。</p>
+    <figure class="quad reveal"><img src="assets/img/quadrant.png" alt="竞品四象限定位图：便携投影、家用私有云、IP 联名手柄、潮流云掌机、收藏级 XR 眼镜、Switch 与 amiibo、小铲"><figcaption>横轴：通用硬件 → 绑定游戏账号 · 纵轴：工具性价比 → IP 收藏身份</figcaption></figure>
+    <p class="foot"><b>*</b> 右上不是空白：收藏级 XR 眼镜与 amiibo 也在做 IP 收藏配件，小铲占的是「账号级专属 × 收藏身份」最角落。<b>*</b> 竞品为 2026 年公开在售或众筹产品，仅作定位参照，不构成价格或性能承诺；小铲为概念提案，非已上市产品。</p>
+  </div>
 </section>
 
 <section class="claim">
