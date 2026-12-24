@@ -232,6 +232,7 @@ section{position:relative}
   --gold2:#D9A089;        /* 中段：玫瑰金 */
   --gold3:#99604F;        /* 暗部：玫瑰铜 */
   /* 磨砂颗粒：灰度分形噪点，平铺 150px，用于金属渐变与金线的 soft-light 混合 */
+  --rose:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23D8A78F'/%3E%3C/svg%3E");
   --frost:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.9' intercept='-0.45'/%3E%3CfeFuncG type='linear' slope='1.9' intercept='-0.45'/%3E%3CfeFuncB type='linear' slope='1.9' intercept='-0.45'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
 }
 body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alternate","HarmonyOS Sans SC","Microsoft YaHei","PingFang SC",sans-serif}
@@ -239,9 +240,14 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
 /* —— 硬朗标题：粗字重 + 紧字距 + 硬字族 —— */
 .hero h1,.hero-sub,.claim h2,.feature h2,.biz h2,.introfilm h2,.end h2,
 .big-num,.numbers .n,.grid4 h3,.steps .s h3{
-  font-weight:700;letter-spacing:-.045em;line-height:1.02;
+  font-weight:800;letter-spacing:.008em;line-height:1.02;
+  font-stretch:expanded;font-variation-settings:'wdth' 112;
 }
-.hero h1{font-size:clamp(76px,12vw,168px);letter-spacing:-.012em}
+/* 横向拉开一点字面宽度，硬朗但不挤 */
+.hero h1,.claim h2,.feature h2,.biz h2,.introfilm h2,.end h2,.big-num{transform:scaleX(1.045)}
+.hero h1,.introfilm h2,.end h2,.big-num{transform-origin:center center}
+.claim h2,.feature h2,.biz h2{transform-origin:left center}
+.hero h1{font-size:clamp(76px,12vw,168px);letter-spacing:.01em}
 .hero-sub{font-size:clamp(24px,3.2vw,42px);font-weight:600}
 .claim h2{font-size:clamp(42px,6.6vw,90px)}
 .feature h2,.biz h2{font-size:clamp(38px,6vw,82px)}
@@ -255,9 +261,9 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
 .big-cap{font-weight:700;letter-spacing:.02em}
 .end h2{font-weight:700}
 
-/* —— 磨砂玫瑰金：噪点 soft-light 叠在金属渐变上，只给强调词和大数字 —— */
+/* —— 磨砂玫瑰金：纯哑光色 + 噪点颗粒，无方向性渐变，只给强调词和大数字 —— */
 .claim h2 em,.feature h2 em,.feature.dark h2 em,.introfilm h2 em,.big-num{
-  background-image:var(--frost),linear-gradient(115deg,var(--gold1) 0%,var(--gold2) 46%,var(--gold3) 100%);
+  background-image:var(--frost),var(--rose);
   background-size:150px 150px,100% 100%;
   background-blend-mode:overlay,normal;
   -webkit-background-clip:text;background-clip:text;
@@ -266,7 +272,7 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
 .big-num span{-webkit-text-fill-color:var(--gold2);color:var(--gold2)}
 
 /* 金丝细线也做哑光磨砂，不再高亮抛光 */
-.end .line{background-image:var(--frost);background-size:150px 150px;background-color:var(--gold2);height:2px;width:88px}
+.end .line{background-image:var(--frost),var(--rose);background-size:150px 150px,100% 100%;background-blend-mode:overlay,normal;height:2px;width:88px}
 .grid4 .idx,.steps .s .t{color:var(--gold);letter-spacing:.3em;font-size:11px;font-weight:700}
 .points .pt{border-left:2px solid var(--gold);padding-left:22px}
 .feature.dark .points .pt{border-color:var(--gold)}
@@ -309,7 +315,8 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
 .intro-pts{justify-content:center;gap:36px}
 .intro-pts div{border-left:0;padding-left:0;font-size:13px;letter-spacing:.06em;color:var(--cream)}
 .snd-note{display:none}
-.snd{position:relative;margin-top:34px;padding:10px 22px 10px 38px;font-size:13px;
+.snd{position:absolute;right:clamp(20px,3.6vw,56px);bottom:clamp(24px,5vh,56px);z-index:5;
+  margin:0;padding:10px 22px 10px 38px;font-size:13px;
   letter-spacing:.12em;background:transparent;color:var(--cream);border-radius:999px}
 .snd:before{content:"";position:absolute;left:20px;top:50%;transform:translateY(-50%);
   width:6px;height:6px;border-radius:50%;opacity:.55}
@@ -330,7 +337,7 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
   .introfilm-txt{padding-left:24px;padding-right:24px;max-width:100%}
   .intro-pts{gap:12px;margin-top:20px;flex-direction:column;align-items:center}
   .intro-pts div{font-size:13px}
-  .snd{margin-top:22px;padding:9px 16px 9px 32px;font-size:12px}
+  .snd{margin:0;right:20px;bottom:6vh;padding:9px 16px 9px 32px;font-size:12px}
   .snd:before{left:16px}
   .feature,.biz{padding:88px 0}
   .claim{padding:88px 0 56px}
@@ -342,7 +349,7 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
   .introfilm .lead{font-size:13px;line-height:1.6;margin-top:12px}
   .intro-pts{margin-top:12px;gap:10px}
   .intro-pts div{font-size:12px}
-  .snd{margin-top:16px;background:rgba(0,0,0,.35);border-color:var(--gold)}
+  .snd{margin:0;right:24px;bottom:18px;background:rgba(0,0,0,.35);border-color:var(--gold)}
   .introfilm video{filter:brightness(.62) saturate(.9)}
   .introfilm-shade{background:radial-gradient(82% 92% at 50% 40%,rgba(0,0,0,.88) 0%,rgba(0,0,0,.72) 55%,rgba(0,0,0,.30) 100%)}
 }
@@ -407,9 +414,9 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
       <div>光机 / HDMI / 拔头直插电视，三档上屏</div>
       <div>同一局里看见彼此屏幕，就是那份乐趣</div>
     </div>
+  </div>
     <button class="snd" id="snd" type="button">开启声音</button>
     <p class="snd-note">浏览器默认静音播放，点一下听完整女声旁白与字幕</p>
-  </div>
 </section>
 
 <section class="feature dark" id="position">
