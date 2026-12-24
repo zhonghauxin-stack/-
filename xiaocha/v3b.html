@@ -211,10 +211,10 @@ section{position:relative}
   .end h2{font-size:26px;line-height:1.5}
   .end p{font-size:13px}
 }
-/* ===== 方案 3B · 硬朗磨砂玫瑰金 =====
+/* ===== 方案 3B · 硬朗磨砂香槟金（细颗粒 / 偏黄） =====
    基于方案 3 钛金黑，纯皮肤覆盖层。相对方案 3 只改两件事：
    1) 字体从细字重 300 改为硬朗粗字重 700 + 紧凑字距 + 工业感字族；
-   2) 金属从亮香槟金改为玫瑰金，并叠一层 feTurbulence 灰度噪点做磨砂颗粒。
+   2) 金属为纯哑光偏黄香槟金 #D9B77E，叠高频低对比 feTurbulence 细颗粒，无方向性渐变。
    不改 HTML 结构、屏序、文案、素材、构图、留白、移动端断点。 */
 :root{
   --ink:#F5F2EC;
@@ -223,17 +223,17 @@ section{position:relative}
   --pale:#0E1013;
   --deep:#000000;
   --navy:#0B0D10;
-  --pink:#C0897A;         /* 玫瑰钛金 */
-  --blue:#F0C7B4;         /* 浅玫瑰香槟 */
-  --line:rgba(200,140,122,.24);
-  --gold:#D6A48E;         /* 哑光玫瑰金 */
+  --pink:#C2A066;         /* 香槟黄铜 */
+  --blue:#EFD9AE;         /* 浅香槟黄 */
+  --line:rgba(198,166,110,.24);
+  --gold:#D2AF76;         /* 哑光香槟金 */
   --cream:#F5F2EC;
-  --gold1:#FCEBDD;        /* 高光：淡玫瑰 */
-  --gold2:#D9A089;        /* 中段：玫瑰金 */
-  --gold3:#99604F;        /* 暗部：玫瑰铜 */
-  /* 磨砂颗粒：灰度分形噪点，平铺 150px，用于金属渐变与金线的 soft-light 混合 */
-  --rose:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23D8A78F'/%3E%3C/svg%3E");
-  --frost:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.9' intercept='-0.45'/%3E%3CfeFuncG type='linear' slope='1.9' intercept='-0.45'/%3E%3CfeFuncB type='linear' slope='1.9' intercept='-0.45'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
+  --gold1:#F7E9C9;        /* 高光：淡香槟 */
+  --gold2:#D6B075;        /* 中段：香槟金 */
+  --gold3:#8A6A38;        /* 暗部：黄铜 */
+  /* 磨砂颗粒：高频低对比灰度噪点，平铺 150px；纯哑光香槟金层，均无方向性渐变 */
+  --matte:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23D9B77E'/%3E%3C/svg%3E");
+  --frost:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2.2' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.25' intercept='-0.12'/%3E%3CfeFuncG type='linear' slope='1.25' intercept='-0.12'/%3E%3CfeFuncB type='linear' slope='1.25' intercept='-0.12'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='.62'/%3E%3C/svg%3E");
 }
 body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alternate","HarmonyOS Sans SC","Microsoft YaHei","PingFang SC",sans-serif}
 
@@ -261,9 +261,9 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
 .big-cap{font-weight:700;letter-spacing:.02em}
 .end h2{font-weight:700}
 
-/* —— 磨砂玫瑰金：纯哑光色 + 噪点颗粒，无方向性渐变，只给强调词和大数字 —— */
+/* —— 磨砂香槟金：纯哑光偏黄色 + 细颗粒，无方向性渐变，只给强调词和大数字 —— */
 .claim h2 em,.feature h2 em,.feature.dark h2 em,.introfilm h2 em,.big-num{
-  background-image:var(--frost),var(--rose);
+  background-image:var(--frost),var(--matte);
   background-size:150px 150px,100% 100%;
   background-blend-mode:overlay,normal;
   -webkit-background-clip:text;background-clip:text;
@@ -272,12 +272,12 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
 .big-num span{-webkit-text-fill-color:var(--gold2);color:var(--gold2)}
 
 /* 金丝细线也做哑光磨砂，不再高亮抛光 */
-.end .line{background-image:var(--frost),var(--rose);background-size:150px 150px,100% 100%;background-blend-mode:overlay,normal;height:2px;width:88px}
+.end .line{background-image:var(--frost),var(--matte);background-size:150px 150px,100% 100%;background-blend-mode:overlay,normal;height:2px;width:88px}
 .grid4 .idx,.steps .s .t{color:var(--gold);letter-spacing:.3em;font-size:11px;font-weight:700}
 .points .pt{border-left:2px solid var(--gold);padding-left:22px}
 .feature.dark .points .pt{border-color:var(--gold)}
 .intro-pts div:before{background:var(--gold)}
-.snd{border-color:rgba(214,164,142,.7);font-weight:600}
+.snd{border-color:rgba(214,183,126,.7);font-weight:600}
 .snd:before{background:var(--gold)}
 .snd:hover,.snd.on{border-color:var(--gold)}
 
