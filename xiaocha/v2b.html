@@ -277,6 +277,34 @@ body{background:var(--paper);color:var(--ink)}
   .introfilm-shade{background:linear-gradient(180deg,rgba(16,18,22,.96) 0%,rgba(16,18,22,.78) 42%,rgba(16,18,22,.04) 62%,rgba(16,18,22,.14) 100%)}
 }
 
+/* ===== 方案 2 / 2B 通用：#intro 屏移动端可读性修复（2026-12-24） =====
+   用户手机反馈：「静音按钮有点大」「浏览器默认静音播放…旁白那些小白字不好」。
+   根因：竖屏下说明小字正好压在视频亮画面上缘，与视频内烧录字幕叠层；
+         点击后 .snd.on 变实心亮金大胶囊；手机横屏矮视口走桌面横向版式，
+         min-height:100vh + 居中导致标题被裁、文字溢出。 */
+.snd-note{display:none}
+.snd{position:relative;padding:10px 18px 10px 34px;font-size:14px;border-width:1px}
+.snd:before{content:"";position:absolute;left:18px;top:50%;transform:translateY(-50%);
+  width:7px;height:7px;border-radius:50%;background:var(--gold);opacity:.5}
+.snd:hover,.snd.on{background:transparent;color:var(--cream);border-color:var(--gold)}
+.snd.on:before{opacity:1}
+
+@media(max-width:560px){
+  .snd{margin-top:20px;padding:9px 16px 9px 32px;font-size:13px}
+  .snd:before{left:16px}
+  .introfilm-shade{background:linear-gradient(180deg,rgba(16,18,22,.97) 0%,rgba(16,18,22,.86) 42%,rgba(16,18,22,.04) 62%,rgba(16,18,22,.14) 100%)}
+}
+@media(max-height:560px){
+  .introfilm{min-height:auto;align-items:flex-start;padding:clamp(76px,16vh,110px) 0 40px}
+  .introfilm-txt{max-width:min(600px,66%)}
+  .introfilm h2{font-size:clamp(24px,3.2vw,34px);line-height:1.25}
+  .introfilm .lead{font-size:13px;line-height:1.6;margin-top:12px}
+  .intro-pts{margin-top:14px;gap:10px}
+  .intro-pts div{font-size:12px;line-height:1.5}
+  .snd{margin-top:16px}
+  .introfilm-shade{background:linear-gradient(90deg,rgba(16,18,22,.96) 0%,rgba(16,18,22,.88) 44%,rgba(16,18,22,.40) 72%,rgba(16,18,22,.12) 100%)}
+}
+
 </style>
 </head>
 <body>
