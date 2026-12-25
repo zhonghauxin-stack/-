@@ -361,6 +361,17 @@ body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alt
 .introfilm.clean .introfilm-shade{background:linear-gradient(180deg,rgba(0,0,0,.34) 0%,transparent 22%,transparent 76%,rgba(0,0,0,.34) 100%)}
 .introfilm.clean video{filter:none}
 
+/* 纯视频试版：简介屏只留视频本身（自带字幕 / 旁白）+ 右下角声音按钮，网页文字层与重遮罩全部撤掉 */
+.introfilm .introfilm-txt{display:none}
+.introfilm .introfilm-shade,.introfilm.clean .introfilm-shade{background:linear-gradient(180deg,rgba(0,0,0,.20) 0%,transparent 16%,transparent 82%,rgba(0,0,0,.28) 100%)}
+.introfilm video,.introfilm.clean video{filter:none}
+@media(max-width:560px){
+  .introfilm video{top:50%;bottom:auto;left:0;right:0;width:100%;height:auto;max-height:none;object-fit:contain;opacity:1;transform:translateY(-50%)}
+}
+@media(max-height:560px){
+  .introfilm{min-height:100vh;padding:0}
+}
+
 </style>
 </head>
 <body>
