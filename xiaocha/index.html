@@ -211,6 +211,149 @@ section{position:relative}
   .end h2{font-size:26px;line-height:1.5}
   .end p{font-size:13px}
 }
+/* ===== 最终版 · 硬朗磨砂香槟金（细颗粒 / 偏黄） =====
+   基于方案 3 钛金黑，纯皮肤覆盖层。相对方案 3 只改两件事：
+   1) 字体从细字重 300 改为硬朗粗字重 700 + 紧凑字距 + 工业感字族；
+   2) 金属为纯哑光偏黄香槟金 #D9B77E，叠高频低对比 feTurbulence 细颗粒，无方向性渐变。
+   不改 HTML 结构、屏序、文案、素材、构图、留白、移动端断点。 */
+:root{
+  --ink:#F5F2EC;
+  --ink-sub:#A8A49B;
+  --paper:#08090B;
+  --pale:#0E1013;
+  --deep:#000000;
+  --navy:#0B0D10;
+  --pink:#C2A066;         /* 香槟黄铜 */
+  --blue:#EFD9AE;         /* 浅香槟黄 */
+  --line:rgba(198,166,110,.24);
+  --gold:#D2AF76;         /* 哑光香槟金 */
+  --cream:#F5F2EC;
+  --gold1:#F7E9C9;        /* 高光：淡香槟 */
+  --gold2:#D6B075;        /* 中段：香槟金 */
+  --gold3:#8A6A38;        /* 暗部：黄铜 */
+  /* 磨砂颗粒：高频低对比灰度噪点，平铺 150px；纯哑光香槟金层，均无方向性渐变 */
+  --matte:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23D9B77E'/%3E%3C/svg%3E");
+  --frost:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2.2' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.25' intercept='-0.12'/%3E%3CfeFuncG type='linear' slope='1.25' intercept='-0.12'/%3E%3CfeFuncB type='linear' slope='1.25' intercept='-0.12'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='.62'/%3E%3C/svg%3E");
+}
+body{background:var(--paper);color:var(--ink);font-family:"Bahnschrift","DIN Alternate","HarmonyOS Sans SC","Microsoft YaHei","PingFang SC",sans-serif}
+
+/* —— 硬朗标题：粗字重 + 紧字距 + 硬字族 —— */
+.hero h1,.hero-sub,.claim h2,.feature h2,.biz h2,.introfilm h2,.end h2,
+.big-num,.numbers .n,.grid4 h3,.steps .s h3{
+  font-weight:800;letter-spacing:.008em;line-height:1.02;
+  font-stretch:expanded;font-variation-settings:'wdth' 112;
+}
+/* 横向拉开一点字面宽度，硬朗但不挤 */
+.hero h1,.claim h2,.feature h2,.biz h2,.introfilm h2,.end h2,.big-num{transform:scaleX(1.045)}
+.hero h1,.introfilm h2,.end h2,.big-num{transform-origin:center center}
+.claim h2,.feature h2,.biz h2{transform-origin:left center}
+.hero h1{font-size:clamp(76px,12vw,168px);letter-spacing:.01em}
+.hero-sub{font-size:clamp(24px,3.2vw,42px);font-weight:600}
+.claim h2{font-size:clamp(42px,6.6vw,90px)}
+.feature h2,.biz h2{font-size:clamp(38px,6vw,82px)}
+.introfilm h2{font-size:clamp(34px,4.8vw,68px)}
+.big-num{font-size:clamp(104px,19vw,284px);font-weight:700}
+.eyebrow,.kicker{color:var(--gold);letter-spacing:.30em;font-size:11px;font-weight:700;
+  font-family:"Bahnschrift","Consolas","Microsoft YaHei",sans-serif}
+.kicker{padding-left:0;border-left:0}
+.brand{font-size:17px;letter-spacing:.22em;font-weight:700}
+.nav-links,.nav-tag,.m-links{font-weight:600}
+.big-cap{font-weight:700;letter-spacing:.02em}
+.end h2{font-weight:700}
+
+/* —— 磨砂香槟金：纯哑光偏黄色 + 细颗粒，无方向性渐变，只给强调词和大数字 —— */
+.claim h2 em,.feature h2 em,.feature.dark h2 em,.introfilm h2 em,.big-num{
+  background-image:var(--frost),var(--matte);
+  background-size:150px 150px,100% 100%;
+  background-blend-mode:overlay,normal;
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;font-style:normal;font-weight:700;
+}
+.big-num span{-webkit-text-fill-color:var(--gold2);color:var(--gold2)}
+
+/* 金丝细线也做哑光磨砂，不再高亮抛光 */
+.end .line{background-image:var(--frost),var(--matte);background-size:150px 150px,100% 100%;background-blend-mode:overlay,normal;height:2px;width:88px}
+.grid4 .idx,.steps .s .t{color:var(--gold);letter-spacing:.3em;font-size:11px;font-weight:700}
+.points .pt{border-left:2px solid var(--gold);padding-left:22px}
+.feature.dark .points .pt{border-color:var(--gold)}
+.intro-pts div:before{background:var(--gold)}
+.snd{border-color:rgba(214,183,126,.7);font-weight:600}
+.snd:before{background:var(--gold)}
+.snd:hover,.snd.on{border-color:var(--gold)}
+
+/* 以下保持方案 3 原样：大留白、线框、导航、视频屏、移动端断点 */
+.feature,.biz{padding:clamp(140px,18vw,240px) 0}
+.claim{padding:clamp(140px,18vw,220px) 0 clamp(80px,10vw,140px)}
+.grid4,.numbers,.steps,.ask{border-color:var(--line)}
+.grid4,.steps{background:var(--line);gap:1px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.grid4 .cell,.steps .s{background:var(--paper)}
+.numbers{border-top:1px solid var(--line)}
+.media,.stack figure,.wide img,.wide video,.quad img,.ask{border-radius:2px}
+.media{background:#000;box-shadow:none;border:1px solid var(--line)}
+.media.square img,.wide img,.quad img{background:#0A0C0F}
+.stack figcaption{background:linear-gradient(transparent,rgba(0,0,0,.72));font-size:11px;letter-spacing:.08em}
+.wide figcaption,.quad figcaption{font-size:11px;letter-spacing:.1em;color:var(--ink-sub)}
+.grid4 h3,.steps .s h3{font-size:clamp(20px,2vw,28px)}
+.foot{opacity:.42;font-size:11px;letter-spacing:.04em}
+.nav{height:60px}
+.nav-links{font-size:12px;letter-spacing:.14em}
+.nav-tag{letter-spacing:.22em}
+.nav.solid{background:rgba(8,9,11,.86);box-shadow:0 1px 0 var(--line);backdrop-filter:blur(18px)}
+.m-links{background:rgba(8,9,11,.96);box-shadow:0 1px 0 var(--line);letter-spacing:.14em}
+.end{background:var(--deep)}
+.end p{letter-spacing:.2em;font-size:12px}
+.hero{background:#000}
+.hero video{filter:brightness(.66) saturate(.88)}
+.hero-shade{background:radial-gradient(66% 62% at 50% 46%,rgba(0,0,0,.68) 0%,rgba(0,0,0,.48) 55%,rgba(0,0,0,.12) 84%,transparent 100%),linear-gradient(180deg,rgba(0,0,0,.62) 0%,transparent 26%,transparent 74%,rgba(0,0,0,.62) 100%)}
+.hero-txt{padding-left:0;max-width:none;text-align:center;margin:0 auto;padding-right:24px}
+.hero-desc{margin:0 auto;max-width:560px}
+.scroll-hint{letter-spacing:.32em;font-size:11px}
+.introfilm video{filter:brightness(.70) saturate(.9)}
+.introfilm-shade{background:radial-gradient(72% 62% at 50% 42%,rgba(0,0,0,.88) 0%,rgba(0,0,0,.78) 50%,rgba(0,0,0,.28) 85%,transparent 100%),linear-gradient(180deg,rgba(0,0,0,.62) 0%,transparent 30%,transparent 70%,rgba(0,0,0,.72) 100%)}
+.introfilm-txt{padding-left:24px;padding-right:24px;max-width:960px;margin:0 auto;text-align:center}
+.introfilm .lead{margin-left:auto;margin-right:auto;max-width:640px}
+.intro-pts{justify-content:center;gap:36px}
+.intro-pts div{border-left:0;padding-left:0;font-size:13px;letter-spacing:.06em;color:var(--cream)}
+.snd-note{display:none}
+.snd{position:absolute;right:clamp(20px,3.6vw,56px);bottom:clamp(24px,5vh,56px);z-index:5;
+  margin:0;padding:10px 22px 10px 38px;font-size:13px;
+  letter-spacing:.12em;background:transparent;color:var(--cream);border-radius:999px}
+.snd:before{content:"";position:absolute;left:20px;top:50%;transform:translateY(-50%);
+  width:6px;height:6px;border-radius:50%;opacity:.55}
+.snd:hover,.snd.on{background:transparent;color:var(--cream)}
+.snd.on:before{opacity:1}
+@media(max-width:900px){
+  .hero-shade{background:linear-gradient(180deg,rgba(0,0,0,.82),rgba(0,0,0,.4))}
+}
+@media(max-width:560px){
+  .hero h1{font-size:76px}
+  .hero-sub{font-size:26px}
+  .claim h2{font-size:38px}
+  .feature h2,.biz h2{font-size:34px}
+  .introfilm h2{font-size:30px}
+  .introfilm{min-height:88vh;align-items:flex-start;padding-top:100px}
+  .introfilm video{top:auto;bottom:5%;left:0;right:0;width:100%;height:auto;max-height:46%;object-fit:contain;opacity:.95;filter:none}
+  .introfilm-shade{background:linear-gradient(180deg,rgba(0,0,0,.96) 0%,rgba(0,0,0,.86) 42%,rgba(0,0,0,.04) 62%,rgba(0,0,0,.14) 100%)}
+  .introfilm-txt{padding-left:24px;padding-right:24px;max-width:100%}
+  .intro-pts{gap:12px;margin-top:20px;flex-direction:column;align-items:center}
+  .intro-pts div{font-size:13px}
+  .snd{margin:0;right:20px;bottom:6vh;padding:9px 16px 9px 32px;font-size:12px}
+  .snd:before{left:16px}
+  .feature,.biz{padding:88px 0}
+  .claim{padding:88px 0 56px}
+}
+@media(max-height:560px){
+  .introfilm{min-height:auto;align-items:flex-start;padding:clamp(76px,16vh,110px) 0 40px}
+  .introfilm-txt{max-width:min(700px,76%)}
+  .introfilm h2{font-size:clamp(24px,3.2vw,34px)}
+  .introfilm .lead{font-size:13px;line-height:1.6;margin-top:12px}
+  .intro-pts{margin-top:12px;gap:10px}
+  .intro-pts div{font-size:12px}
+  .snd{margin:0;right:24px;bottom:18px;background:rgba(0,0,0,.35);border-color:var(--gold)}
+  .introfilm video{filter:brightness(.62) saturate(.9)}
+  .introfilm-shade{background:radial-gradient(82% 92% at 50% 40%,rgba(0,0,0,.88) 0%,rgba(0,0,0,.72) 55%,rgba(0,0,0,.30) 100%)}
+}
+
 </style>
 </head>
 <body>
@@ -271,9 +414,9 @@ section{position:relative}
       <div>光机 / HDMI / 拔头直插电视，三档上屏</div>
       <div>同一局里看见彼此屏幕，就是那份乐趣</div>
     </div>
+  </div>
     <button class="snd" id="snd" type="button">开启声音</button>
     <p class="snd-note">浏览器默认静音播放，点一下听完整女声旁白与字幕</p>
-  </div>
 </section>
 
 <section class="feature dark" id="position">
