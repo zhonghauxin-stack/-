@@ -448,9 +448,9 @@ body{background:var(--paper);color:var(--ink);
 .wide figcaption,.quad figcaption{font-size:11px;letter-spacing:.1em;color:var(--ink-sub)}
 .grid4 h3,.steps .s h3{font-size:clamp(20px,2vw,28px)}
 .foot{opacity:.5;font-size:11px;letter-spacing:.04em}
-.nav{color:var(--ink)}
-.nav.solid{background:rgba(250,249,245,.88);color:var(--ink);box-shadow:0 1px 0 var(--line);backdrop-filter:blur(18px)}
-.m-links{background:rgba(250,249,245,.96);box-shadow:0 1px 0 var(--line)}
+.nav{background:rgba(28,28,25,.94);color:#F5F2EC;box-shadow:0 1px 0 rgba(185,151,91,.32);backdrop-filter:blur(18px)}
+.nav.solid{background:rgba(28,28,25,.97);color:#F5F2EC;box-shadow:0 1px 0 rgba(185,151,91,.32);backdrop-filter:blur(18px)}
+.m-links{background:rgba(28,28,25,.97);color:#F5F2EC;box-shadow:0 1px 0 rgba(185,151,91,.32)}
 .end{background:var(--deep);color:var(--ink)}
 .feature.dark{background:var(--navy);color:var(--ink)}
 .end p{letter-spacing:.2em;font-size:12px;opacity:.7}
@@ -479,7 +479,7 @@ body{background:var(--paper);color:var(--ink);
   .feature h2,.biz h2{font-size:30px}
   .introfilm h2{font-size:28px}
   .hero-shade{background:linear-gradient(180deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.72) 40%,rgba(0,0,0,.05) 62%,rgba(0,0,0,.08) 100%)}
-  .m-links{background:rgba(250,249,245,.97)}
+  .m-links{background:rgba(28,28,25,.97);color:#F5F2EC}
   .feature,.biz{padding:88px 0}
   .claim{padding:88px 0 56px}
 }
@@ -525,6 +525,59 @@ body{background:var(--paper);color:var(--ink);
   .hero-desc{font-size:15px;line-height:1.7}
   .eyebrow{margin-bottom:16px}
 }
+
+/* 右侧选购面板 */
+/* 右侧选购面板：模拟商城商品页右侧结构，小铲口径，静态纯 CSS 无脚本 */
+.hero-txt{width:min(46vw,660px)}
+.hero h1{font-size:clamp(52px,6vw,88px);margin-bottom:10px}
+.hero-sub{font-size:clamp(22px,2.4vw,32px);margin-bottom:12px}
+.hero-desc{font-size:15px;line-height:1.7;opacity:.68;margin-bottom:0}
+.eyebrow{margin-bottom:16px}
+.buy-panel{margin-top:22px}
+.buy-rule{height:1px;background:var(--line);margin-bottom:18px}
+.buy-tag{display:inline-block;font-size:11px;letter-spacing:.18em;color:var(--gold);
+  border:1px solid var(--gold);padding:5px 10px;margin-bottom:12px}
+.buy-price{font-size:clamp(22px,2.2vw,30px);font-weight:300;color:var(--ink);letter-spacing:.04em}
+.buy-price span{font-size:14px;color:var(--ink-sub);margin-left:12px;letter-spacing:.08em}
+.buy-spec{font-size:12px;color:var(--ink-sub);margin-top:6px;letter-spacing:.06em}
+.buy-card{margin-top:18px;background:var(--pale);border:1px solid var(--line);padding:14px 16px}
+.buy-card-h{font-size:13px;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.buy-card-h span{font-size:11px;color:var(--gold);letter-spacing:.14em}
+.buy-card-b{font-size:12px;color:var(--ink-sub);margin-top:8px;letter-spacing:.04em;line-height:1.6}
+.buy-label{font-size:14px;color:var(--ink);margin:20px 0 12px}
+.buy-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.buy-choices input{position:absolute;opacity:0;width:0;height:0}
+.buy-choices label{display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  font-size:12px;letter-spacing:.04em;padding:11px 4px;cursor:pointer;
+  transition:border-color .2s,color .2s,background .2s}
+.buy-choices label:hover{border-color:var(--gold)}
+.buy-choices input:checked + label{border-color:var(--gold);color:var(--gold);background:rgba(185,151,91,.07)}
+.buy-btns{display:grid;grid-template-columns:1.8fr 1fr;gap:10px;margin-top:20px}
+.buy-main,.buy-fav{display:flex;align-items:center;justify-content:center;
+  height:48px;font-size:14px;letter-spacing:.1em;text-decoration:none;border:0;border-radius:2px;
+  cursor:pointer;font-family:inherit;transition:opacity .2s}
+.buy-main{background:var(--gold);color:#1C1C19}
+.buy-fav{background:#E4E1D9;color:var(--ink-sub)}
+.buy-main:hover,.buy-fav:hover{opacity:.86}
+.buy-notes{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px;
+  font-size:11px;color:var(--ink-sub);letter-spacing:.04em}
+.buy-notes span:before{content:"";display:inline-block;width:5px;height:5px;
+  border:1px solid var(--gold);border-radius:50%;margin-right:6px;vertical-align:middle}
+
+@media(max-width:900px){
+  .hero-txt{width:100%}
+  .hero h1{font-size:clamp(48px,9vw,76px)}
+}
+@media(max-width:560px){
+  .hero-txt{width:100%}
+  .hero h1{font-size:48px;margin-bottom:8px}
+  .hero-sub{font-size:22px;margin-bottom:10px}
+  .hero-desc{font-size:14px}
+  .buy-choices{grid-template-columns:repeat(2,1fr)}
+  .buy-btns{grid-template-columns:1.6fr 1fr}
+  .buy-notes{gap:6px 12px}
+}
 </style>
 </head>
 <body>
@@ -565,6 +618,28 @@ body{background:var(--paper);color:var(--ink);
     <h1>小铲</h1>
     <p class="hero-sub">给两个好友一面墙</p>
     <p class="hero-desc">玩家账号的第二台专属终端。好友到家，不用装 40GB，扫码就能在同一局匹配里看到彼此的屏幕。</p>
+    <div class="buy-panel">
+      <div class="buy-rule"></div>
+      <div class="buy-tag">非卖品 · 编号礼</div>
+      <div class="buy-price">概念展示 <span>敬请期待</span></div>
+      <div class="buy-spec">2TB 头部 · 40GB 不落手机</div>
+      <div class="buy-card">
+        <div class="buy-card-h">适配与连接 <span>四种上屏</span></div>
+        <div class="buy-card-b">连电视 · 连手机 · 光机投影 · 拔头直插</div>
+      </div>
+      <div class="buy-label">选择形象版本</div>
+      <div class="buy-choices">
+        <input type="radio" name="skin" id="skin1" checked><label for="skin1">隐藏款白金</label>
+        <input type="radio" name="skin" id="skin2"><label for="skin2">熊猫版</label>
+        <input type="radio" name="skin" id="skin3"><label for="skin3">电子版</label>
+        <input type="radio" name="skin" id="skin4"><label for="skin4">IP 格温</label>
+      </div>
+      <div class="buy-btns">
+        <a class="buy-main" href="#intro">了解小铲</a>
+        <button class="buy-fav" type="button">♡ 收藏</button>
+      </div>
+      <div class="buy-notes"><span>金铲铲专属</span><span>2TB 随身</span><span>上屏说明</span><span>换皮说明</span></div>
+    </div>
   </div>
   <div class="scroll-hint">向下滚动<i></i></div>
 </section>
