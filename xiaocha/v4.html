@@ -448,7 +448,7 @@ body{background:var(--paper);color:var(--ink);
 .wide figcaption,.quad figcaption{font-size:11px;letter-spacing:.1em;color:var(--ink-sub)}
 .grid4 h3,.steps .s h3{font-size:clamp(20px,2vw,28px)}
 .foot{opacity:.5;font-size:11px;letter-spacing:.04em}
-.nav{color:#F5F2EC}
+.nav{color:var(--ink)}
 .nav.solid{background:rgba(250,249,245,.88);color:var(--ink);box-shadow:0 1px 0 var(--line);backdrop-filter:blur(18px)}
 .m-links{background:rgba(250,249,245,.96);box-shadow:0 1px 0 var(--line)}
 .end{background:var(--deep);color:var(--ink)}
@@ -485,6 +485,65 @@ body{background:var(--paper);color:var(--ink);
 }
 @media(max-height:560px){
   .snd{background:rgba(250,249,245,.20);border-color:var(--gold)}
+}
+
+/* 头图 v2 · 文字主体 + 百叶窗 */
+/* 头图 v2：文字主体 + 左侧百叶窗图卡，图文定时切换。只改 hero，不动屏序、正文与素材。 */
+.hero{background:var(--paper);display:flex;align-items:center;justify-content:flex-end;
+  padding:0 clamp(28px,7vw,120px);overflow:hidden}
+.hero-img,.hero-shade{display:none}
+.hero-txt{padding:0;max-width:none;width:min(48vw,680px);text-align:left;margin:0;
+  color:var(--ink);text-shadow:none}
+.hero-sub,.hero-desc{text-shadow:none;color:var(--ink);margin-left:0;margin-right:0}
+.hero h1{font-size:clamp(64px,9vw,132px);letter-spacing:.04em;margin-bottom:18px}
+.hero-sub{font-size:clamp(24px,3vw,40px);font-weight:300;margin-bottom:22px}
+.hero-desc{font-size:clamp(15px,1.35vw,19px);line-height:1.85;opacity:.72;max-width:520px}
+.eyebrow{margin-bottom:26px}
+.scroll-hint{color:var(--ink-sub)}
+
+/* 百叶窗图卡：6 条竖片，切换时依次翻开 */
+.hero-blinds{position:absolute;left:clamp(28px,7vw,120px);top:50%;transform:translateY(-50%);
+  width:clamp(280px,32vw,500px);height:clamp(260px,32vw,360px);
+  background:var(--pale);border:1px solid var(--line);border-radius:2px;overflow:hidden;
+  box-shadow:0 24px 60px rgba(90,76,48,.14);perspective:1200px;z-index:1}
+.hero-blinds .layer{position:absolute;inset:0}
+.hero-blinds .slat{position:absolute;top:0;height:100%;background-repeat:no-repeat;
+  transform-origin:center center;backface-visibility:hidden}
+.hero-blinds .layer.next .slat{opacity:0;transform:rotateY(90deg)}
+.hero-blinds.flip .layer.next .slat{opacity:1;transform:rotateY(0deg);
+  transition:transform .62s cubic-bezier(.25,.7,.25,1),opacity .35s ease}
+.hero-blinds .cap{position:absolute;left:0;right:0;bottom:0;padding:32px 16px 12px;z-index:3;
+  font-size:11px;letter-spacing:.18em;color:var(--ink);
+  background:linear-gradient(transparent,rgba(250,249,245,.94));pointer-events:none}
+.hero-dots{position:absolute;left:clamp(28px,7vw,120px);
+  top:calc(50% + clamp(130px,16vw,180px) + 22px);display:flex;gap:10px;z-index:3}
+.hero-dots button{width:22px;height:2px;border:0;padding:0;background:rgba(185,151,91,.28);
+  cursor:pointer;transition:background .3s}
+.hero-dots button.on{background:var(--gold)}
+.hero-txt .swap{transition:opacity .5s ease,transform .5s ease}
+.hero-txt.fade .swap{opacity:0;transform:translateY(10px)}
+
+@media(max-width:900px){
+  .hero{flex-direction:column;justify-content:center;align-items:flex-start;gap:30px;padding:100px 28px 70px}
+  .hero-blinds{position:relative;left:auto;top:auto;transform:none;
+    width:min(76vw,420px);height:28vh;min-height:190px}
+  .hero-dots{display:none}
+  .hero-txt{width:100%}
+  .hero h1{font-size:clamp(56px,11vw,96px)}
+  .scroll-hint{display:none}
+}
+@media(max-width:560px){
+  .hero{min-height:auto;height:auto;padding:96px 24px 64px;gap:26px;display:flex;align-items:flex-start}
+  .hero-blinds{width:100%;height:25vh;min-height:170px}
+  .hero-txt{padding:0;width:100%}
+  .hero h1{font-size:56px;margin-bottom:12px}
+  .hero-sub{font-size:24px;margin-bottom:14px}
+  .hero-desc{font-size:15px;line-height:1.7}
+  .eyebrow{margin-bottom:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-blinds.flip .layer.next .slat{transition:none}
+  .hero-txt .swap{transition:none}
 }
 </style>
 </head>
@@ -797,6 +856,93 @@ body{background:var(--paper);color:var(--ink);
     });
   }
 })();
+</script>
+
+<script>
+(function(){
+  var hero=document.querySelector('.hero');
+  if(!hero) return;
+  var slots=[
+    {img:'assets/img/hero_overall.jpg', k:'金铲铲之战 · 产品概念', t:'小铲', s:'给两个好友一面墙',
+     d:'玩家账号的第二台专属终端。好友到家，不用装 40GB，扫码就能在同一局匹配里看到彼此的屏幕。', c:'01 / 整体展示'},
+    {img:'assets/img/head_pocket.jpg', k:'出门 · 拔头就走', t:'2TB', s:'从手机上消失',
+     d:'回家它自己更新，出门永远最新。手机只留一个几十 MB 的铲铲 Link，包体、录像、阵容、藏品都在自己的 2TB 里。', c:'02 / 随身形态'},
+    {img:'assets/img/teardown.jpg', k:'拆开看 · 结构', t:'一颗 SoC', s:'腹部里真的有一台手机',
+     d:'SoC 模组、主板、精密轴承、旋转电机与充电电池都在，可换头天然就是 IP 载体。', c:'03 / 内部结构'}
+  ];
+  var N=6, idx=0, timer=null, busy=false;
+  var pics=slots.map(function(s){var im=new Image(); im.src=s.img; return im;});
+  var box=document.createElement('div'); box.className='hero-blinds';
+  var cur=document.createElement('div'); cur.className='layer cur';
+  var next=document.createElement('div'); next.className='layer next';
+  var slats=[[],[]];
+  [cur,next].forEach(function(layer,li){
+    for(var i=0;i<N;i++){
+      var s=document.createElement('div'); s.className='slat';
+      s.style.left=(i*100/N)+'%'; s.style.width=(100/N)+'%';
+      layer.appendChild(s); slats[li].push(s);
+    }
+  });
+  box.appendChild(cur); box.appendChild(next);
+  var cap=document.createElement('div'); cap.className='cap'; box.appendChild(cap);
+  hero.insertBefore(box, hero.firstChild);
+  var dots=document.createElement('div'); dots.className='hero-dots';
+  slots.forEach(function(_,i){
+    var b=document.createElement('button'); b.type='button';
+    b.setAttribute('aria-label','第 '+(i+1)+' 组');
+    b.addEventListener('click',function(){ go(i); });
+    dots.appendChild(b);
+  });
+  hero.appendChild(dots);
+  var txt=hero.querySelector('.hero-txt');
+  var eb=txt.querySelector('.eyebrow'), h1=txt.querySelector('h1');
+  var sub=txt.querySelector('.hero-sub'), desc=txt.querySelector('.hero-desc');
+  [eb,h1,sub,desc].forEach(function(e){ e.classList.add('swap'); });
+  function paint(layer,n){
+    var w=box.clientWidth, h=box.clientHeight, p=pics[n];
+    var bw=w, bh=h, ox=0, oy=0;
+    if(p && p.complete && p.naturalWidth>0){
+      var sc=Math.max(w/p.naturalWidth,h/p.naturalHeight);
+      bw=p.naturalWidth*sc; bh=p.naturalHeight*sc;
+      ox=(bw-w)/2; oy=(bh-h)/2;
+    }
+    slats[layer].forEach(function(s,i){
+      s.style.backgroundImage='url("'+slots[n].img+'")';
+      s.style.backgroundSize=bw+'px '+bh+'px';
+      s.style.backgroundPosition=(-i*w/N-ox)+'px '+(-oy)+'px';
+      s.style.transitionDelay=(i*.07)+'s';
+    });
+  }
+  function text(n){
+    var s=slots[n];
+    eb.textContent=s.k; h1.textContent=s.t; sub.textContent=s.s;
+    desc.textContent=s.d; cap.textContent=s.c;
+  }
+  function mark(){
+    Array.prototype.forEach.call(dots.children,function(b,i){ b.classList.toggle('on',i===idx); });
+  }
+  function go(n){
+    if(busy||n===idx) return;
+    busy=true;
+    paint(1,n);
+    box.classList.add('flip'); txt.classList.add('fade');
+    setTimeout(function(){
+      paint(0,n); text(n); idx=n;
+      box.classList.remove('flip'); txt.classList.remove('fade');
+      mark(); busy=false;
+    },780);
+  }
+  function arm(){
+    if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    clearInterval(timer);
+    timer=setInterval(function(){ go((idx+1)%slots.length); },5600);
+  }
+  paint(0,0); text(0); mark();
+  pics.forEach(function(im){ im.addEventListener('load',function(){ paint(0,idx); }); });
+  window.addEventListener('resize',function(){ paint(0,idx); });
+  arm();
+})();
+
 </script>
 </body>
 </html>
