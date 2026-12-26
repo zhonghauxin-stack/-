@@ -488,18 +488,31 @@ body{background:var(--paper);color:var(--ink);
 }
 
 /* 头图 v3 · 静态左图右字 */
-/* 头图 v3：静态左图右字。撤掉百叶窗与定时轮播，只改 hero，不动屏序、正文与素材。 */
-.hero{background:var(--paper);display:flex;align-items:center;justify-content:flex-end;
-  padding:0 clamp(28px,7vw,120px);overflow:hidden}
+/* 头图 v4：静态左图右字 + 两栏成组居中（修外部宽屏下各自贴边、中间空一大块）。
+   引入 --hp 作为「剩余空间一半」的内边距，图卡与文字块都从它起算，任意宽度都居中。 */
+.hero{
+  --hi:clamp(280px,32vw,500px);
+  --hih:clamp(260px,32vw,360px);
+  --ht:min(48vw,680px);
+  --hg:clamp(32px,4vw,80px);
+  --hp:max(clamp(24px,3vw,60px), calc((100vw - var(--hi) - var(--ht) - var(--hg)) / 2));
+  background:var(--paper);display:flex;align-items:center;justify-content:flex-start;
+  padding:0 var(--hp);overflow:hidden;
+}
 .hero-shade{display:none}
-.hero .hero-img{position:absolute;left:clamp(28px,7vw,120px);right:auto;
+.hero .hero-img{position:absolute;left:var(--hp);right:auto;
   top:50%;bottom:auto;transform:translateY(-50%);
-  width:clamp(280px,32vw,500px);height:clamp(260px,32vw,360px);
+  width:var(--hi);height:var(--hih);
   object-fit:cover;opacity:1;filter:none;z-index:1;
   border:1px solid var(--line);border-radius:2px;
   box-shadow:0 24px 60px rgba(90,76,48,.14);
-  -webkit-mask-image:none;mask-image:none}
-.hero-txt{padding:0;max-width:none;width:min(48vw,680px);text-align:left;margin:0;
+  -webkit-mask-image:none;mask-image:none;
+  transition:opacity .28s ease}
+.hero[data-skin]::after{content:attr(data-skin);position:absolute;left:var(--hp);
+  top:calc(50% + var(--hih) / 2 + 16px);width:var(--hi);text-align:center;
+  font-size:11px;letter-spacing:.18em;color:var(--gold);z-index:2;pointer-events:none}
+.hero-txt{padding:0;max-width:none;width:var(--ht);
+  margin-left:calc(var(--hi) + var(--hg));text-align:left;
   color:var(--ink);text-shadow:none}
 .hero-sub,.hero-desc{text-shadow:none;color:var(--ink);margin-left:0;margin-right:0}
 .hero h1{font-size:clamp(64px,9vw,132px);letter-spacing:.04em;margin-bottom:18px}
@@ -512,14 +525,15 @@ body{background:var(--paper);color:var(--ink);
   .hero{flex-direction:column;justify-content:center;align-items:flex-start;gap:30px;padding:100px 28px 70px}
   .hero .hero-img{position:relative;left:auto;top:auto;bottom:auto;right:auto;transform:none;
     width:min(76vw,420px);height:28vh;min-height:190px}
-  .hero-txt{width:100%}
+  .hero[data-skin]::after{display:none}
+  .hero-txt{width:100%;margin-left:0}
   .hero h1{font-size:clamp(56px,11vw,96px)}
   .scroll-hint{display:none}
 }
 @media(max-width:560px){
   .hero{min-height:auto;height:auto;padding:96px 24px 64px;gap:26px;display:flex;align-items:flex-start}
   .hero .hero-img{width:100%;height:25vh;min-height:170px}
-  .hero-txt{padding:0;width:100%}
+  .hero-txt{padding:0;width:100%;margin-left:0}
   .hero h1{font-size:56px;margin-bottom:12px}
   .hero-sub{font-size:24px;margin-bottom:14px}
   .hero-desc{font-size:15px;line-height:1.7}
@@ -957,6 +971,36 @@ body{background:var(--paper);color:var(--ink);
       }
     });
   }
+})();
+</script>
+<script>
+/* 形象版本 chip → 头图联动：首屏保持「合体渲染 1」，用户点选后才换对应款 */
+(function(){
+  var hero=document.querySelector('.hero'), img=document.querySelector('.hero-img');
+  if(!hero||!img) return;
+  var base=img.getAttribute('src');
+  var map={
+    skin1:'assets/img/skin_ppl_original.jpg',
+    skin2:'assets/img/skin_ppl_panda.jpg',
+    skin3:'assets/img/skin_ppl_gold.jpg',
+    skin4:'assets/img/skin_gwen_01.jpg'
+  };
+  var labels={skin1:'胖胖龙原版',skin2:'胖胖龙熊猫版',skin3:'土豪金隐藏款',skin4:'IP 格温 01'};
+  var set=function(id){
+    var src=map[id]||base;
+    if(img.getAttribute('src')!==src){
+      img.style.opacity='0';
+      var pre=new Image();
+      var done=function(){ img.setAttribute('src',src); img.style.opacity='1'; };
+      pre.onload=done; pre.onerror=done; pre.src=src;
+    }
+    hero.setAttribute('data-skin',labels[id]||'');
+  };
+  var radios=document.querySelectorAll('.buy-choices input[name="skin"]');
+  Array.prototype.forEach.call(radios,function(r){
+    r.addEventListener('change',function(){ if(r.checked) set(r.id); });
+  });
+  hero.removeAttribute('data-skin');
 })();
 </script>
 </body>
