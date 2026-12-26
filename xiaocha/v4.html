@@ -689,9 +689,9 @@ body{background:var(--paper);color:var(--ink);
       <div class="buy-label">选择形象版本</div>
       <div class="buy-choices">
         <input type="radio" name="skin" id="skin1" checked><label for="skin1">胖胖龙原版</label>
-        <input type="radio" name="skin" id="skin2"><label for="skin2">熊猫版</label>
+        <input type="radio" name="skin" id="skin2"><label for="skin2">赛博皮肤</label>
         <input type="radio" name="skin" id="skin3"><label for="skin3">土豪金隐藏款</label>
-        <input type="radio" name="skin" id="skin4"><label for="skin4">IP 格温</label>
+        <input type="radio" name="skin" id="skin4"><label for="skin4">熊猫版</label>
       </div>
       <div class="buy-btns">
         <a class="buy-main" href="#claim">了解小铲</a>
@@ -973,18 +973,18 @@ body{background:var(--paper);color:var(--ink);
 })();
 </script>
 <script>
-/* 形象版本 chip → 头图联动：首屏保持「合体渲染 1」，用户点选后才换对应款 */
+/* 形象版本 chip → 头图联动：首屏保持「合体渲染 1」，四个 chip 全用眼镜版构图 */
 (function(){
   var hero=document.querySelector('.hero'), img=document.querySelector('.hero-img');
   if(!hero||!img) return;
   var base=img.getAttribute('src');
   var map={
-    skin1:'assets/img/skin_ppl_original.jpg',
-    skin2:'assets/img/skin_ppl_panda.jpg',
-    skin3:'assets/img/skin_ppl_gold.jpg',
-    skin4:'assets/img/skin_gwen_01.jpg'
+    skin1:'assets/img/hero_combo_card.jpg',
+    skin2:'assets/img/hero_glass_cyber.jpg',
+    skin3:'assets/img/hero_glass_gold.jpg',
+    skin4:'assets/img/hero_glass_panda.jpg'
   };
-  var labels={skin1:'胖胖龙原版',skin2:'胖胖龙熊猫版',skin3:'土豪金隐藏款',skin4:'IP 格温 01'};
+  var labels={skin1:'胖胖龙原版',skin2:'赛博皮肤',skin3:'土豪金隐藏款',skin4:'熊猫版'};
   var set=function(id){
     var src=map[id]||base;
     if(img.getAttribute('src')!==src){
