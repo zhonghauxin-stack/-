@@ -558,7 +558,7 @@ body{background:var(--paper);color:var(--ink);
 .buy-card-h span{font-size:11px;color:var(--gold);letter-spacing:.14em}
 .buy-card-b{font-size:12px;color:var(--ink-sub);margin-top:8px;letter-spacing:.04em;line-height:1.6}
 .buy-label{font-size:14px;color:var(--ink);margin:20px 0 12px}
-.buy-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.buy-choices{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .buy-choices input{position:absolute;opacity:0;width:0;height:0}
 .buy-choices label{display:flex;align-items:center;justify-content:center;
   border:1px solid var(--line);background:var(--paper);color:var(--ink);
@@ -693,6 +693,7 @@ body{background:var(--paper);color:var(--ink);
         <input type="radio" name="skin" id="skin2"><label for="skin2">赛博皮肤</label>
         <input type="radio" name="skin" id="skin3"><label for="skin3">土豪金隐藏款</label>
         <input type="radio" name="skin" id="skin4"><label for="skin4">熊猫版</label>
+        <input type="radio" name="skin" id="skin5"><label for="skin5">IP 格温</label>
       </div>
       <div class="buy-btns">
         <a class="buy-main" href="#spec">了解小铲</a>
@@ -971,9 +972,10 @@ body{background:var(--paper);color:var(--ink);
     skin1:'assets/img/hero_combo.webp',
     skin2:'assets/img/hero_glass_cyber.webp',
     skin3:'assets/img/hero_glass_gold.webp',
-    skin4:'assets/img/hero_glass_panda.webp'
+    skin4:'assets/img/hero_glass_panda.webp',
+    skin5:'assets/img/skin_gwen_01.jpg'
   };
-  var labels={skin1:'胖胖龙原版',skin2:'赛博皮肤',skin3:'土豪金隐藏款',skin4:'熊猫版'};
+  var labels={skin1:'胖胖龙原版',skin2:'赛博皮肤',skin3:'土豪金隐藏款',skin4:'熊猫版',skin5:'IP 格温'};
   var set=function(id){
     var src=map[id]||base;
     if(img.getAttribute('src')!==src){
