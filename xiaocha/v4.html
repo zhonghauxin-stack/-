@@ -595,6 +595,7 @@ body{background:var(--paper);color:var(--ink);
 /* 六主轴重排后的新增屏 */
 /* 方案 4 · 六主轴重排后的新增屏样式（皮肤系列 / 规格 / 主轴 kicker） */
 .kicker{font-size:11px;letter-spacing:.3em;color:var(--gold);font-weight:400}
+#spec{padding-top:clamp(90px,10vw,150px)}
 .skin-head{display:flex;align-items:baseline;gap:14px;margin:clamp(48px,6vw,80px) 0 20px;
   font-size:clamp(17px,1.7vw,22px);letter-spacing:.06em;color:var(--ink)}
 .skin-head span{flex:none;font-size:11px;letter-spacing:.26em;color:var(--gold);
@@ -694,13 +695,37 @@ body{background:var(--paper);color:var(--ink);
         <input type="radio" name="skin" id="skin4"><label for="skin4">熊猫版</label>
       </div>
       <div class="buy-btns">
-        <a class="buy-main" href="#claim">了解小铲</a>
+        <a class="buy-main" href="#spec">了解小铲</a>
         <button class="buy-fav" type="button">♡ 收藏</button>
       </div>
       <div class="buy-notes"><span>金铲铲专属</span><span>2TB 随身</span><span>上屏说明</span><span>换皮说明</span></div>
     </div>
   </div>
   <div class="scroll-hint">向下滚动<i></i></div>
+</section>
+
+<section class="feature" id="spec">
+  <div class="wrap">
+    <div class="kicker reveal">规格 · 概念参数</div>
+    <h2 class="reveal">一台<em>只为一款游戏</em>的终端</h2>
+    <p class="lead reveal">它比的对象不是别的投影仪，而是「手机自己扛」。<strong>每一项性能后面，都跟着一句手机不用干什么</strong>。</p>
+    <div class="spec-wrap reveal">
+      <div class="spec-img"><img src="assets/img/product_cutout.png" alt="小铲主机与圆形旋转底座"></div>
+      <table class="spec-table">
+        <tr><th>品类</th><td>金铲铲之战 · 专属终端</td></tr>
+        <tr><th>算力归属</th><td>腹部 SoC 渲染 / 编码 / 导播 · 手机只做控件（外出态由手机自扛）</td></tr>
+        <tr><th>头部存储</th><td>2TB（2 × 1TB UFS 4.0）· 包体、录像、阵容、藏品</td></tr>
+        <tr><th>包体</th><td>40GB 不落手机 · 回家自己增量更新</td></tr>
+        <tr><th>上屏</th><td>光机投影 · HDMI 连电视 · 连手机 · 拔头直插（四种）</td></tr>
+        <tr><th>亮度档</th><td>200–500 ANSI 夜间档 · 手办形态下的散热与噪音上限</td></tr>
+        <tr><th>3D</th><td>被动偏振 · 成人款宽 140–150 mm · 20–30 g</td></tr>
+        <tr><th>整机</th><td>高约 210 mm · 占地 Ø130 mm · 0.8–1.2 kg</td></tr>
+        <tr><th>形象版本</th><td>胖胖龙系列 4 款 · 格温系列 2 款 · 可换皮</td></tr>
+        <tr><th>属性</th><td>非卖品编号礼 · 概念提案，非已上市产品</td></tr>
+      </table>
+    </div>
+    <p class="foot"><b>*</b> 尺寸与重量按器件实尺反推的概念估算，非量产尺寸；1000 CVIA 级亮度需 REDMI 投影仪 5 Pro 量级机身（273×232×247 mm / 4.3 kg），与手办形态不可兼得。</p>
+  </div>
 </section>
 
 <section class="claim">
@@ -884,30 +909,6 @@ body{background:var(--paper);color:var(--ink);
       <figure class="skin-card"><div class="skin-pic"><img src="assets/img/skin_gwen_02.jpg" alt="IP 格温 02"></div><figcaption><b>IP 格温 02</b><span>红发格温 · 圆形旋转底座</span></figcaption></figure>
     </div>
     <p class="foot"><b>*</b> 方向二不是把格温纳入胖胖龙换皮库，而是产品形象整体升级，升级后仍可继续换皮。<b>*</b> 形象与渠道需 IP 衍生品组协同；此处为概念呈现，非已上市产品。</p>
-  </div>
-</section>
-
-<section class="feature" id="spec">
-  <div class="wrap">
-    <div class="kicker reveal">规格 · 概念参数</div>
-    <h2 class="reveal">一台<em>只为一款游戏</em>的终端</h2>
-    <p class="lead reveal">它比的对象不是别的投影仪，而是「手机自己扛」。<strong>每一项性能后面，都跟着一句手机不用干什么</strong>。</p>
-    <div class="spec-wrap reveal">
-      <div class="spec-img"><img src="assets/img/product_cutout.png" alt="小铲主机与圆形旋转底座"></div>
-      <table class="spec-table">
-        <tr><th>品类</th><td>金铲铲之战 · 专属终端</td></tr>
-        <tr><th>算力归属</th><td>腹部 SoC 渲染 / 编码 / 导播 · 手机只做控件（外出态由手机自扛）</td></tr>
-        <tr><th>头部存储</th><td>2TB（2 × 1TB UFS 4.0）· 包体、录像、阵容、藏品</td></tr>
-        <tr><th>包体</th><td>40GB 不落手机 · 回家自己增量更新</td></tr>
-        <tr><th>上屏</th><td>光机投影 · HDMI 连电视 · 连手机 · 拔头直插（四种）</td></tr>
-        <tr><th>亮度档</th><td>200–500 ANSI 夜间档 · 手办形态下的散热与噪音上限</td></tr>
-        <tr><th>3D</th><td>被动偏振 · 成人款宽 140–150 mm · 20–30 g</td></tr>
-        <tr><th>整机</th><td>高约 210 mm · 占地 Ø130 mm · 0.8–1.2 kg</td></tr>
-        <tr><th>形象版本</th><td>胖胖龙系列 4 款 · 格温系列 2 款 · 可换皮</td></tr>
-        <tr><th>属性</th><td>非卖品编号礼 · 概念提案，非已上市产品</td></tr>
-      </table>
-    </div>
-    <p class="foot"><b>*</b> 尺寸与重量按器件实尺反推的概念估算，非量产尺寸；1000 CVIA 级亮度需 REDMI 投影仪 5 Pro 量级机身（273×232×247 mm / 4.3 kg），与手办形态不可兼得。</p>
   </div>
 </section>
 
