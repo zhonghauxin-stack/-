@@ -504,7 +504,7 @@ body{background:var(--paper);color:var(--ink);
   top:50%;bottom:auto;transform:translateY(-50%);
   width:var(--hi);height:var(--hih);
   object-fit:cover;opacity:1;filter:none;z-index:1;
-  border:0;border-radius:0;box-shadow:none;
+  border:1px solid var(--line);border-radius:0;box-shadow:none;
   -webkit-mask-image:none;mask-image:none;
   transition:opacity .28s ease}
 .hero[data-skin]::after{content:attr(data-skin);position:absolute;left:var(--hp);
@@ -670,7 +670,7 @@ body{background:var(--paper);color:var(--ink);
 </nav>
 
 <section class="hero">
-  <img class="hero-img" src="assets/img/hero_combo_card.jpg" alt="小铲：粉紫胖胖龙举蓝色发光镜头方盒，旁边一副 3D 眼镜">
+  <img class="hero-img" src="assets/img/hero_combo.webp" alt="小铲：粉紫胖胖龙举蓝色发光镜头方盒，旁边一副 3D 眼镜">
   <div class="hero-shade"></div>
   <div class="hero-txt">
     <p class="eyebrow">金铲铲之战 · 产品概念</p>
@@ -979,10 +979,10 @@ body{background:var(--paper);color:var(--ink);
   if(!hero||!img) return;
   var base=img.getAttribute('src');
   var map={
-    skin1:'assets/img/hero_combo_card.jpg',
-    skin2:'assets/img/hero_glass_cyber.jpg',
-    skin3:'assets/img/hero_glass_gold.jpg',
-    skin4:'assets/img/hero_glass_panda.jpg'
+    skin1:'assets/img/hero_combo.webp',
+    skin2:'assets/img/hero_glass_cyber.webp',
+    skin3:'assets/img/hero_glass_gold.webp',
+    skin4:'assets/img/hero_glass_panda.webp'
   };
   var labels={skin1:'胖胖龙原版',skin2:'赛博皮肤',skin3:'土豪金隐藏款',skin4:'熊猫版'};
   var set=function(id){
