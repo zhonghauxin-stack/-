@@ -578,6 +578,54 @@ body{background:var(--paper);color:var(--ink);
   .buy-btns{grid-template-columns:1.6fr 1fr}
   .buy-notes{gap:6px 12px}
 }
+
+/* 六主轴重排后的新增屏 */
+/* 方案 4 · 六主轴重排后的新增屏样式（皮肤系列 / 规格 / 主轴 kicker） */
+.kicker{font-size:11px;letter-spacing:.3em;color:var(--gold);font-weight:400}
+.skin-head{display:flex;align-items:baseline;gap:14px;margin:clamp(48px,6vw,80px) 0 20px;
+  font-size:clamp(17px,1.7vw,22px);letter-spacing:.06em;color:var(--ink)}
+.skin-head span{flex:none;font-size:11px;letter-spacing:.26em;color:var(--gold);
+  border:1px solid var(--line);padding:6px 10px;border-radius:2px}
+.skin-head i{font-style:normal;font-size:12px;letter-spacing:.1em;color:var(--ink-sub);margin-left:auto}
+.skin-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.skin-grid.two{grid-template-columns:repeat(2,1fr);max-width:calc(50% - 7px)}
+.skin-card{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:2px;
+  overflow:hidden;box-shadow:0 14px 40px rgba(90,76,48,.08)}
+.skin-pic{aspect-ratio:4/3;overflow:hidden;background:var(--pale)}
+.skin-pic img{width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.skin-card:hover .skin-pic img{transform:scale(1.06)}
+.skin-card figcaption{padding:16px 14px 18px;border-top:1px solid var(--line)}
+.skin-card figcaption b{display:block;font-size:15px;font-weight:400;letter-spacing:.06em;color:var(--ink)}
+.skin-card figcaption span{display:block;margin-top:7px;font-size:11px;line-height:1.6;
+  letter-spacing:.04em;color:var(--ink-sub)}
+.spec-wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(36px,6vw,90px);
+  align-items:center;margin-top:clamp(48px,6vw,84px)}
+.spec-img{background:var(--pale);border:1px solid var(--line);border-radius:2px;
+  box-shadow:0 18px 50px rgba(90,76,48,.10);padding:clamp(20px,3vw,40px);
+  display:flex;align-items:center;justify-content:center}
+.spec-img img{width:100%;max-width:340px;height:auto;display:block}
+.spec-table{width:100%;border-collapse:collapse;border-top:1px solid var(--line)}
+.spec-table tr{border-bottom:1px solid var(--line)}
+.spec-table th,.spec-table td{padding:15px 4px;text-align:left;vertical-align:top;
+  font-size:13px;line-height:1.7;font-weight:400}
+.spec-table th{width:132px;color:var(--gold);letter-spacing:.12em;white-space:nowrap}
+.spec-table td{color:var(--ink);letter-spacing:.02em}
+@media(max-width:900px){
+  .skin-grid{grid-template-columns:repeat(2,1fr)}
+  .skin-grid.two{max-width:none}
+  .spec-wrap{grid-template-columns:1fr}
+  .spec-img img{max-width:260px}
+  .skin-head i{display:none}
+}
+@media(max-width:560px){
+  .skin-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .skin-card figcaption{padding:12px 10px 14px}
+  .skin-card figcaption b{font-size:13px}
+  .skin-card figcaption span{font-size:10px}
+  .spec-table th{width:96px}
+  .spec-table th,.spec-table td{font-size:11px;padding:11px 2px}
+}
 </style>
 </head>
 <body>
@@ -585,33 +633,31 @@ body{background:var(--paper);color:var(--ink);
 <header class="nav" id="nav">
   <div class="brand">小铲</div>
   <nav class="nav-links">
-    <a href="#intro">简介</a>
-    <a href="#position">定位</a>
-    <a href="#light">40GB</a>
-    <a href="#body">产品</a>
-    <a href="#room">投影仪</a>
-    <a href="#3d">敢想层</a>
-    <a href="#near">两个好友</a>
-    <a href="#carry">更随身</a>
-    <a href="#biz">商业化</a>
-  </nav>
+  <a href="#claim">专属终端</a>
+  <a href="#room">大屏</a>
+  <a href="#3d">3D</a>
+  <a href="#ai">专属 AI</a>
+  <a href="#carry">随身</a>
+  <a href="#duo">双人多人</a>
+  <a href="#skins">形象版本</a>
+  <a href="#spec">规格</a>
+</nav>
   <div class="nav-tag">金铲铲之战 · 产品概念</div>
 </header>
 
 <nav class="m-links" id="mlinks">
-  <a href="#intro">简介</a>
-  <a href="#position">定位</a>
-  <a href="#light">40GB</a>
-  <a href="#body">产品</a>
-  <a href="#room">投影仪</a>
-  <a href="#3d">敢想层</a>
-  <a href="#near">两个好友</a>
-  <a href="#carry">更随身</a>
-  <a href="#biz">商业化</a>
+  <a href="#claim">专属终端</a>
+  <a href="#room">大屏</a>
+  <a href="#3d">3D</a>
+  <a href="#ai">专属 AI</a>
+  <a href="#carry">随身</a>
+  <a href="#duo">双人多人</a>
+  <a href="#skins">形象版本</a>
+  <a href="#spec">规格</a>
 </nav>
 
 <section class="hero">
-  <img class="hero-img" src="assets/img/hero_overall.jpg" alt="小铲整体展示：木质展台上的小铲主机与分光 3D 眼镜">
+  <img class="hero-img" src="assets/img/hero_combo_card.jpg" alt="小铲：粉紫胖胖龙举蓝色发光镜头方盒，旁边一副 3D 眼镜">
   <div class="hero-shade"></div>
   <div class="hero-txt">
     <p class="eyebrow">金铲铲之战 · 产品概念</p>
@@ -629,48 +675,19 @@ body{background:var(--paper);color:var(--ink);
       </div>
       <div class="buy-label">选择形象版本</div>
       <div class="buy-choices">
-        <input type="radio" name="skin" id="skin1" checked><label for="skin1">隐藏款白金</label>
+        <input type="radio" name="skin" id="skin1" checked><label for="skin1">胖胖龙原版</label>
         <input type="radio" name="skin" id="skin2"><label for="skin2">熊猫版</label>
-        <input type="radio" name="skin" id="skin3"><label for="skin3">电子版</label>
+        <input type="radio" name="skin" id="skin3"><label for="skin3">土豪金隐藏款</label>
         <input type="radio" name="skin" id="skin4"><label for="skin4">IP 格温</label>
       </div>
       <div class="buy-btns">
-        <a class="buy-main" href="#intro">了解小铲</a>
+        <a class="buy-main" href="#claim">了解小铲</a>
         <button class="buy-fav" type="button">♡ 收藏</button>
       </div>
       <div class="buy-notes"><span>金铲铲专属</span><span>2TB 随身</span><span>上屏说明</span><span>换皮说明</span></div>
     </div>
   </div>
   <div class="scroll-hint">向下滚动<i></i></div>
-</section>
-
-<section class="introfilm" id="intro">
-  <video id="film" autoplay muted loop playsinline preload="metadata" poster="assets/video/13_product_intro.jpg">
-    <source src="assets/video/13_product_intro.mp4" type="video/mp4">
-  </video>
-  <div class="introfilm-shade"></div>
-  <div class="introfilm-txt">
-    <div class="kicker reveal">产品简介 · 55 秒看完</div>
-    <h2 class="reveal"><em>专属终端</em></h2>
-    <p class="lead reveal">玩家账号的第二台专属终端。回家它自己更新，出门拔头就走；光机投一面墙，两台手机只做控件，眼睛看大屏。</p>
-    <div class="intro-pts reveal">
-      <div>40GB 不落手机 · 2TB 装下自己的铲铲生涯</div>
-      <div>光机 / HDMI / 拔头直插电视，三档上屏</div>
-      <div>同一局里看见彼此屏幕，就是那份乐趣</div>
-    </div>
-  </div>
-    <button class="snd" id="snd" type="button">开启声音</button>
-    <p class="snd-note">浏览器默认静音播放，点一下听完整女声旁白与字幕</p>
-</section>
-
-<section class="feature dark" id="position">
-  <div class="wrap">
-    <div class="kicker reveal">产品定位 · 先看清位置</div>
-    <h2 class="reveal">别人做配件，<em>它绑定账号</em></h2>
-    <p class="lead reveal">横轴看绑不绑游戏账号与专属内容，纵轴看是工具还是收藏身份。别人做收藏配件或通用显示，只有小铲同时绑定账号、包体与身份，还自带光机与本地算力。</p>
-    <figure class="quad reveal"><img src="assets/img/quadrant.png" alt="竞品四象限定位图：便携投影、家用私有云、IP 联名手柄、潮流云掌机、收藏级 XR 眼镜、Switch 与 amiibo、小铲"><figcaption>横轴：通用硬件 → 绑定游戏账号 · 纵轴：工具性价比 → IP 收藏身份</figcaption></figure>
-    <p class="foot"><b>*</b> 右上不是空白：收藏级 XR 眼镜与 amiibo 也在做 IP 收藏配件，小铲占的是「账号级专属 × 收藏身份」最角落。<b>*</b> 竞品为 2026 年公开在售或众筹产品，仅作定位参照，不构成价格或性能承诺；小铲为概念提案，非已上市产品。</p>
-  </div>
 </section>
 
 <section class="claim">
@@ -686,16 +703,9 @@ body{background:var(--paper);color:var(--ink);
   </div>
 </section>
 
-<div class="grid4">
-  <div class="cell reveal"><div class="idx">01</div><h3>一面墙</h3><p>自带光机投任意一面墙，开机自动梯形校正，不依赖家里有没有电视</p></div>
-  <div class="cell reveal"><div class="idx">02</div><h3>两台手机</h3><p>各拿一台只做控件输入与触控回传，眼睛看大屏；渲染与导播都在腹部 SoC</p></div>
-  <div class="cell reveal"><div class="idx">03</div><h3>一次扫码</h3><p>好友免装完整包体，登自己的账号，扫码授权等于登录第二台专属终端</p></div>
-  <div class="cell reveal"><div class="idx">04</div><h3>一颗 SoC</h3><p>不是空壳投屏盒：GPU、主板、关节电机、电池都在机身里</p></div>
-</div>
-
 <section class="feature dark" id="light">
   <div class="wrap">
-    <div class="kicker reveal">在一起，更轻</div>
+    <div class="kicker reveal">主轴 01 · 释放手机压力</div>
     <h2 class="reveal">40GB 的焦虑，<em>被小铲吸走</em></h2>
     <p class="lead reveal">回家自动更新、出门永远最新。手机不再装包体，闪存与大部分 RAM 一起省下来；不玩游戏时，这颗 SoC 还能语音点播、做家庭影音中枢。</p>
     <div class="split rev reveal">
@@ -715,7 +725,7 @@ body{background:var(--paper);color:var(--ink);
 
 <section class="feature pale" id="body">
   <div class="wrap">
-    <div class="kicker reveal">在一起，更自在</div>
+    <div class="kicker reveal">主轴 01 · 分工与算力归属</div>
     <h2 class="reveal">腹部里，<em>真的有一台手机</em></h2>
     <p class="lead reveal">拆开看：SoC 模组、主板、精密轴承、旋转电机与充电电池都在。可换头天然就是 IP 载体，不用为格温皮重开整机模具。</p>
     <div class="split reveal">
@@ -734,7 +744,7 @@ body{background:var(--paper);color:var(--ink);
 
 <section class="feature dark room" id="room">
   <div class="wrap">
-    <div class="kicker reveal">第一幕 · 一个人的寝室</div>
+    <div class="kicker reveal">主轴 02 · 投影上屏</div>
     <h2 class="reveal">不用电视，<em>一面墙就够了</em></h2>
     <p class="lead reveal">回到寝室，光机点亮那面白墙，铲铲 Link 连接成功。光机就在机身里，内部直连不占 Wi-Fi；好友还没到，先自己开一局。</p>
     <div class="media reveal"><video autoplay muted loop playsinline poster="assets/video/01_wall_wake.jpg"><source src="assets/video/01_wall_wake.mp4" type="video/mp4"></video></div>
@@ -742,9 +752,26 @@ body{background:var(--paper);color:var(--ink);
   </div>
 </section>
 
+<section class="feature" id="near">
+  <div class="wrap">
+    <div class="kicker reveal">主轴 02 · 电视也能上</div>
+    <h2 class="reveal">电视？<em>连接方便</em></h2>
+    <p class="lead reveal">网络 / USB 均可，连接不必挑环境：同一账号走网络一路，想更快就把头拔下来直插电视 USB 口，画面交给电视自己出。两名好友在同一局匹配里看见彼此屏幕，还是那份乐趣。</p>
+    <div class="split reveal">
+      <div class="media"><video autoplay muted loop playsinline poster="assets/video/06_login_duo.jpg"><source src="assets/video/06_login_duo.mp4" type="video/mp4"></video></div>
+      <div class="points">
+        <div class="pt"><h4>扫码 → 校准 → 双宫格同一局</h4><p>电视左边二维码等待连接，右边显示「分辨率操控已校准」；连上即左右双宫格同局匹配。</p></div>
+        <div class="pt"><h4>一个会话，两路视图</h4><p>官方服务器保持 1 个对局会话；腹部按账号渲染 2 路同源视图，天然同帧无抖动。</p></div>
+        <div class="pt"><h4>最快的一档 · 拔头直插电视</h4><p>跳过机身配对与扫码，头部带着包体、身份与存档直接交给电视侧，由电视自己的芯片出画面 —— 和出门时手机自己出画面同一套逻辑。</p></div>
+      </div>
+    </div>
+    <p class="foot"><b>*</b> 完整档走 HDMI / HD 接口，腹部 SoC 渲染后直出画面，不过网络编解码，双宫格最稳；拔头直插属轻档，电视侧需有对应客户端与账号登录，因此放弃腹部算力、双宫格导播与 3D 立体，换的是最快上屏。<b>*</b> 算力归属按形态切换：居家态由腹部 SoC 渲染、手机纯显示；外出态与拔头直插电视，都由终端自身芯片承担算力，头部只供包体。<b>*</b> 官方多视图 / 观战接口、新终端认证与反外挂设备指纹需项目组协同；此处为概念呈现，非已实现功能。</p>
+  </div>
+</section>
+
 <section class="feature pale calib">
   <div class="wrap">
-    <div class="kicker reveal">第二幕 · 调试同一面墙</div>
+    <div class="kicker reveal">主轴 02 · 首启校正</div>
     <h2 class="reveal">首启一次，<em>四个点对齐</em></h2>
     <p class="lead reveal">她拿手机对投影做四点梯形校正，拖完出「OK 确定」。手机是控件区，眼睛全程盯墙；电视分辨率固定可直接线性映射，投影挪动位置才需要重新校准。</p>
     <div class="media reveal"><video autoplay muted loop playsinline poster="assets/video/09_calibrate.jpg"><source src="assets/video/09_calibrate.mp4" type="video/mp4"></video></div>
@@ -754,7 +781,7 @@ body{background:var(--paper);color:var(--ink);
 
 <section class="feature dark" id="3d">
   <div class="wrap">
-    <div class="kicker reveal">在一起，更敢想</div>
+    <div class="kicker reveal">主轴 03 · 支持 3D</div>
     <h2 class="reveal">3D 眼镜：<em>一个模式</em></h2>
     <p class="lead reveal">不是全天候卖点。金铲铲本就是 3D 场景，带深度缓冲与多摄像机。腹部多渲一路左右眼视差即可，几乎零美术成本；戴上眼镜，棋子与光效在浅层浮出，棋盘与 HUD 仍锚在零视差面 —— 两人共享同一块立体棋盘，不干扰站位判断。</p>
     <div class="split reveal">
@@ -774,37 +801,27 @@ body{background:var(--paper);color:var(--ink);
   </div>
 </section>
 
-<section class="feature pale duo">
+<section class="feature dark" id="ai">
   <div class="wrap">
-    <div class="kicker reveal">第三幕 · 同学来了，同一面墙</div>
-    <h2 class="reveal">两个好友，<em>一起看它出屏</em></h2>
-    <p class="lead reveal">扫码加入同一面墙，两人各一副眼镜，手机只做控件区，眼睛全程盯墙。光机把棋盘投上大屏，棋子与光效在浅层浮出 —— 不用电视，一面墙就能装下两个人的立体时刻。</p>
-    <div class="media reveal"><video autoplay muted loop playsinline poster="assets/video/12_duo_3d.jpg"><source src="assets/video/12_duo_3d.mp4" type="video/mp4"></video></div>
-    <figure class="wide reveal"><img src="assets/img/12_duo_proj.jpg" alt="两个好友各戴一副 3D 眼镜，横屏手机作控件，投影大屏上的英雄立体出屏"><figcaption>两人各一副眼镜 · 一面墙上的共享立体棋盘</figcaption></figure>
-    <p class="foot"><b>*</b> 两副眼镜只分左右眼、不分观众，看到的是同一块立体棋盘；各自私有视图属后续敢想层。<b>*</b> 立体画面为概念演示，出屏只在氛围层，选秀 / 站位 / 刷新等关键帧压回 2D，避免影响判断。</p>
-  </div>
-</section>
-
-<section class="feature" id="near">
-  <div class="wrap">
-    <div class="kicker reveal">在一起，更近</div>
-    <h2 class="reveal">电视？<em>连接方便</em></h2>
-    <p class="lead reveal">网络 / USB 均可，连接不必挑环境：同一账号走网络一路，想更快就把头拔下来直插电视 USB 口，画面交给电视自己出。两名好友在同一局匹配里看见彼此屏幕，还是那份乐趣。</p>
+    <div class="kicker reveal">主轴 04 · 专属人工智能</div>
+    <h2 class="reveal">喊一声，<em>它自己更新</em></h2>
+    <p class="lead reveal">不是通用语音助手，是只懂金铲铲的那一句。<strong>手机只做控件，家里的它替你记着</strong>：回家不用点更新，出门不用翻设置，阵容与版本问一句就有。</p>
+    <figure class="wide reveal"><video autoplay muted loop playsinline poster="assets/video/01_wall_wake.jpg"><source src="assets/video/01_wall_wake.mp4" type="video/mp4"></video><figcaption>语音唤醒 → 蓝牙指令 → Wi-Fi 控件回传 · 一镜看完</figcaption></figure>
     <div class="split reveal">
-      <div class="media"><video autoplay muted loop playsinline poster="assets/video/06_login_duo.jpg"><source src="assets/video/06_login_duo.mp4" type="video/mp4"></video></div>
+      <div class="media square"><img src="assets/img/product_cutout.png" alt="小铲主机透明底产品图，麦克风与语音唤醒放在底座"></div>
       <div class="points">
-        <div class="pt"><h4>扫码 → 校准 → 双宫格同一局</h4><p>电视左边二维码等待连接，右边显示「分辨率操控已校准」；连上即左右双宫格同局匹配。</p></div>
-        <div class="pt"><h4>一个会话，两路视图</h4><p>官方服务器保持 1 个对局会话；腹部按账号渲染 2 路同源视图，天然同帧无抖动。</p></div>
-        <div class="pt"><h4>最快的一档 · 拔头直插电视</h4><p>跳过机身配对与扫码，头部带着包体、身份与存档直接交给电视侧，由电视自己的芯片出画面 —— 和出门时手机自己出画面同一套逻辑。</p></div>
+        <div class="pt"><h4>回家它自己更新</h4><p>40GB 包体与赛季资源由头部、腹部在后台增量更新，手机不留空间、不等进度条；所以「忘了更新」这件事不再发生。</p></div>
+        <div class="pt"><h4>阵容与版本，问一句就有</h4><p>绑定账号的专属助手，答的是当前赛季、当前阵容与当前存档，不是通用百科；麦克风与唤醒电路在底座前缘。</p></div>
+        <div class="pt"><h4>蓝牙唤醒，Wi-Fi 回传</h4><p>蓝牙只负责唤醒与指令，控件与显示仍走 Wi-Fi / 手机；语音不参与对局判定，也不介入账号数据。</p></div>
       </div>
     </div>
-    <p class="foot"><b>*</b> 完整档走 HDMI / HD 接口，腹部 SoC 渲染后直出画面，不过网络编解码，双宫格最稳；拔头直插属轻档，电视侧需有对应客户端与账号登录，因此放弃腹部算力、双宫格导播与 3D 立体，换的是最快上屏。<b>*</b> 算力归属按形态切换：居家态由腹部 SoC 渲染、手机纯显示；外出态与拔头直插电视，都由终端自身芯片承担算力，头部只供包体。<b>*</b> 官方多视图 / 观战接口、新终端认证与反外挂设备指纹需项目组协同；此处为概念呈现，非已实现功能。</p>
+    <p class="foot"><b>*</b> 语音仅作本地唤醒与指令，不介入对局数据；账号绑定、阵容问答与官方接口需项目组协同，此处为概念呈现，非已实现功能。</p>
   </div>
 </section>
 
 <section class="feature" id="carry">
   <div class="wrap">
-    <div class="kicker reveal">在一起，更随身</div>
+    <div class="kicker reveal">主轴 05 · 外出携带</div>
     <h2 class="reveal">出门，<em>拔头就走</em></h2>
     <p class="lead reveal">头是身份与数据，身体是场地；拔走后机身无数据不工作。掌心大的一枚挂件，<strong>揣兜就能带走</strong>；到地方抽出短线接手机，读包不走无线 —— 手机本身没有大容量也不怕，2TB 在头上。</p>
     <figure class="wide reveal"><video autoplay muted loop playsinline poster="assets/video/07_pull_and_go.jpg"><source src="assets/video/07_pull_and_go.mp4" type="video/mp4"></video><figcaption>拔头 → 揣兜 → 抽出短线连手机 · 一镜看完外出态</figcaption></figure>
@@ -825,29 +842,59 @@ body{background:var(--paper);color:var(--ink);
   </div>
 </section>
 
-<section class="biz" id="biz">
+<section class="feature pale duo">
   <div class="wrap">
-    <div class="kicker reveal">生意与落地</div>
-    <h2 class="reveal">先送，<em>用得好再卖</em></h2>
-    <p class="lead reveal">以上按完整定义款描述，首发简化版配置见下方。硬件是载体，IP 才是复购。先送后卖不是两个阶段，是一套稀缺梯度；立项找运营 / 市场 + 先锋，不是硬件部门。</p>
-    <div class="steps reveal">
-      <div class="s"><div class="t">01</div><h3>非卖品编号礼</h3><p>大 R 专属 · 稀缺锚 · 社区晒单</p></div>
-      <div class="s"><div class="t">02</div><h3>赛季限量换壳</h3><p>格温 / 胖胖龙 · 收藏复购</p></div>
-      <div class="s"><div class="t">03</div><h3>标准零售版</h3><p>用得好再开售 · 普通玩家入手</p></div>
-      <div class="s"><div class="t">04</div><h3>配件与皮肤复购</h3><p>3D 眼镜 / 底座 · 高毛利长尾</p></div>
+    <div class="kicker reveal">主轴 06 · 双人多人</div>
+    <h2 class="reveal">两个好友，<em>一起看它出屏</em></h2>
+    <p class="lead reveal">扫码加入同一面墙，两人各一副眼镜，手机只做控件区，眼睛全程盯墙。光机把棋盘投上大屏，棋子与光效在浅层浮出 —— 不用电视，一面墙就能装下两个人的立体时刻。</p>
+    <div class="media reveal"><video autoplay muted loop playsinline poster="assets/video/12_duo_3d.jpg"><source src="assets/video/12_duo_3d.mp4" type="video/mp4"></video></div>
+    <figure class="wide reveal"><img src="assets/img/12_duo_proj.jpg" alt="两个好友各戴一副 3D 眼镜，横屏手机作控件，投影大屏上的英雄立体出屏"><figcaption>两人各一副眼镜 · 一面墙上的共享立体棋盘</figcaption></figure>
+    <p class="foot"><b>*</b> 两副眼镜只分左右眼、不分观众，看到的是同一块立体棋盘；各自私有视图属后续敢想层。<b>*</b> 立体画面为概念演示，出屏只在氛围层，选秀 / 站位 / 刷新等关键帧压回 2D，避免影响判断。</p>
+  </div>
+</section>
+
+<section class="feature pale" id="skins">
+  <div class="wrap">
+    <div class="kicker reveal">形象版本 · 两系列六款</div>
+    <h2 class="reveal">壳体可换，<em>硬件特征不盖掉</em></h2>
+    <p class="lead reveal">同一枚蓝色发光镜头方盒（隐藏款换金）、同一个圆形旋转底座，底座花纹随皮肤变。<strong>换的是皮肤，不是产品</strong>；摄像头与 ToF 始终与光机共窗朝投射面。</p>
+    <div class="skin-head reveal"><span>方向一</span>胖胖龙系列 · 同一形体衍生皮 <i>举机式</i></div>
+    <div class="skin-grid reveal">
+      <figure class="skin-card"><div class="skin-pic"><img src="assets/img/skin_ppl_original.jpg" alt="胖胖龙原版"></div><figcaption><b>胖胖龙原版</b><span>基准形体 · 紫色渐变棚拍</span></figcaption></figure>
+      <figure class="skin-card"><div class="skin-pic"><img src="assets/img/skin_ppl_digital.jpg" alt="胖胖龙电子版"></div><figcaption><b>胖胖龙电子版</b><span>电子线路 · 荧光主题</span></figcaption></figure>
+      <figure class="skin-card"><div class="skin-pic"><img src="assets/img/skin_ppl_panda.jpg" alt="胖胖龙熊猫版"></div><figcaption><b>胖胖龙熊猫版</b><span>竹节绿植 · 金绑带 · 麦穗徽记</span></figcaption></figure>
+      <figure class="skin-card"><div class="skin-pic"><img src="assets/img/skin_ppl_gold.jpg" alt="土豪金隐藏款"></div><figcaption><b>土豪金隐藏款</b><span>隐藏款白金 · 与网页方案 4 呼应</span></figcaption></figure>
     </div>
-    <div class="ask reveal">
-      <h3>第一步：投影仪简化版，把假设先验证掉</h3>
-      <ul>
-        <li>配置：投影光机 + 一颗 SoC + 512G/1T</li>
-        <li>保留：语音唤醒、蓝牙指令、Wi-Fi 控件回传、梯形校正首启、铲铲 Link 原型</li>
-        <li>暂时砍掉：2TB、可换 IP 头、3D 眼镜、多人 4/8 人 Pro</li>
-        <li>验证目标：两个好友分屏共玩，到底有没有乐趣</li>
-        <li>简化版 BOM 约 1500–2500；完整定义款 2500–4000</li>
-        <li>一副模具两种配置：光机做旗舰敢想层，无光机 HDMI 版做入门</li>
-      </ul>
+    <div class="skin-head reveal"><span>方向二</span>格温系列 · 更稀有的小小英雄形象升级 <i>坐机式</i></div>
+    <div class="skin-grid two reveal">
+      <figure class="skin-card"><div class="skin-pic"><img src="assets/img/skin_gwen_01.jpg" alt="IP 格温 01"></div><figcaption><b>IP 格温 01</b><span>形象升级 · 坐机式</span></figcaption></figure>
+      <figure class="skin-card"><div class="skin-pic"><img src="assets/img/skin_gwen_02.jpg" alt="IP 格温 02"></div><figcaption><b>IP 格温 02</b><span>红发格温 · 圆形旋转底座</span></figcaption></figure>
     </div>
-    <p class="foot"><b>*</b> 需要协同：官方增量包 / CDN 分发授权、官方多视图 / 观战接口、客户端组新终端认证、运营法务年度感谢礼口径、IP 衍生品组形象与渠道。<b>*</b> 2 人版不另做独立射频，用访客网络 + 二维码 + QoS 解决客人隔离；SoC 忙、发热或版本落后时降级为零算力投屏保底档。<b>*</b> 礼品转赠必须一键解绑账号与 2TB 数据；记在运营费用就不追求销量与迭代，须明确长期维护方。</p>
+    <p class="foot"><b>*</b> 方向二不是把格温纳入胖胖龙换皮库，而是产品形象整体升级，升级后仍可继续换皮。<b>*</b> 形象与渠道需 IP 衍生品组协同；此处为概念呈现，非已上市产品。</p>
+  </div>
+</section>
+
+<section class="feature" id="spec">
+  <div class="wrap">
+    <div class="kicker reveal">规格 · 概念参数</div>
+    <h2 class="reveal">一台<em>只为一款游戏</em>的终端</h2>
+    <p class="lead reveal">它比的对象不是别的投影仪，而是「手机自己扛」。<strong>每一项性能后面，都跟着一句手机不用干什么</strong>。</p>
+    <div class="spec-wrap reveal">
+      <div class="spec-img"><img src="assets/img/product_cutout.png" alt="小铲主机与圆形旋转底座"></div>
+      <table class="spec-table">
+        <tr><th>品类</th><td>金铲铲之战 · 专属终端</td></tr>
+        <tr><th>算力归属</th><td>腹部 SoC 渲染 / 编码 / 导播 · 手机只做控件（外出态由手机自扛）</td></tr>
+        <tr><th>头部存储</th><td>2TB（2 × 1TB UFS 4.0）· 包体、录像、阵容、藏品</td></tr>
+        <tr><th>包体</th><td>40GB 不落手机 · 回家自己增量更新</td></tr>
+        <tr><th>上屏</th><td>光机投影 · HDMI 连电视 · 连手机 · 拔头直插（四种）</td></tr>
+        <tr><th>亮度档</th><td>200–500 ANSI 夜间档 · 手办形态下的散热与噪音上限</td></tr>
+        <tr><th>3D</th><td>被动偏振 · 成人款宽 140–150 mm · 20–30 g</td></tr>
+        <tr><th>整机</th><td>高约 210 mm · 占地 Ø130 mm · 0.8–1.2 kg</td></tr>
+        <tr><th>形象版本</th><td>胖胖龙系列 4 款 · 格温系列 2 款 · 可换皮</td></tr>
+        <tr><th>属性</th><td>非卖品编号礼 · 概念提案，非已上市产品</td></tr>
+      </table>
+    </div>
+    <p class="foot"><b>*</b> 尺寸与重量按器件实尺反推的概念估算，非量产尺寸；1000 CVIA 级亮度需 REDMI 投影仪 5 Pro 量级机身（273×232×247 mm / 4.3 kg），与手办形态不可兼得。</p>
   </div>
 </section>
 
