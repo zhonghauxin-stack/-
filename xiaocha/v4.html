@@ -558,11 +558,11 @@ body{background:var(--paper);color:var(--ink);
 .buy-card-h span{font-size:11px;color:var(--gold);letter-spacing:.14em}
 .buy-card-b{font-size:12px;color:var(--ink-sub);margin-top:8px;letter-spacing:.04em;line-height:1.6}
 .buy-label{font-size:14px;color:var(--ink);margin:20px 0 12px}
-.buy-choices{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.buy-choices{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .buy-choices input{position:absolute;opacity:0;width:0;height:0}
 .buy-choices label{display:flex;align-items:center;justify-content:center;
   border:1px solid var(--line);background:var(--paper);color:var(--ink);
-  font-size:12px;letter-spacing:.04em;padding:11px 4px;cursor:pointer;
+  font-size:11px;letter-spacing:.02em;padding:11px 3px;cursor:pointer;
   transition:border-color .2s,color .2s,background .2s}
 .buy-choices label:hover{border-color:var(--gold)}
 .buy-choices input:checked + label{border-color:var(--gold);color:var(--gold);background:rgba(185,151,91,.07)}
@@ -693,7 +693,8 @@ body{background:var(--paper);color:var(--ink);
         <input type="radio" name="skin" id="skin2"><label for="skin2">赛博皮肤</label>
         <input type="radio" name="skin" id="skin3"><label for="skin3">土豪金隐藏款</label>
         <input type="radio" name="skin" id="skin4"><label for="skin4">熊猫版</label>
-        <input type="radio" name="skin" id="skin5"><label for="skin5">IP 格温</label>
+        <input type="radio" name="skin" id="skin5"><label for="skin5">IP 格温 01</label>
+        <input type="radio" name="skin" id="skin6"><label for="skin6">IP 格温 02</label>
       </div>
       <div class="buy-btns">
         <a class="buy-main" href="#spec">了解小铲</a>
@@ -957,7 +958,7 @@ body{background:var(--paper);color:var(--ink);
 })();
 </script>
 <script>
-/* 形象版本 chip → 头图联动：首屏保持「合体渲染 1」，四个 chip 全用眼镜版构图 */
+/* 形象版本 chip → 头图联动：首屏保持「合体渲染 1」；胖胖龙四款用眼镜版构图，格温两款用形象升级版 */
 (function(){
   var hero=document.querySelector('.hero'), img=document.querySelector('.hero-img');
   if(!hero||!img) return;
@@ -967,9 +968,11 @@ body{background:var(--paper);color:var(--ink);
     skin2:'assets/img/hero_glass_cyber.webp',
     skin3:'assets/img/hero_glass_gold.webp',
     skin4:'assets/img/hero_glass_panda.webp',
-    skin5:'assets/img/skin_gwen_01.jpg'
+    skin5:'assets/img/skin_gwen_01.jpg',
+    skin6:'assets/img/skin_gwen_02.jpg'
   };
-  var labels={skin1:'胖胖龙原版',skin2:'赛博皮肤',skin3:'土豪金隐藏款',skin4:'熊猫版',skin5:'IP 格温'};
+  var labels={skin1:'胖胖龙原版',skin2:'赛博皮肤',skin3:'土豪金隐藏款',skin4:'熊猫版',
+              skin5:'IP 格温 01',skin6:'IP 格温 02'};
   var set=function(id){
     var src=map[id]||base;
     if(img.getAttribute('src')!==src){
