@@ -596,6 +596,11 @@ body{background:var(--paper);color:var(--ink);
 /* 方案 4 · 六主轴重排后的新增屏样式（皮肤系列 / 规格 / 主轴 kicker） */
 .kicker{font-size:11px;letter-spacing:.3em;color:var(--gold);font-weight:400}
 #spec{padding-top:clamp(90px,10vw,150px)}
+/* 完整介绍片单独一屏：纯视频，不叠标题/图注/说明，不做静音循环背景 */
+.film-only{background:var(--paper);padding:0 0 clamp(24px,4vw,56px)}
+.film-wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 clamp(24px,4vw,60px)}
+.film-only video{display:block;width:100%;height:auto;aspect-ratio:16/9;
+  object-fit:contain;background:#1C1C19;border:0;border-radius:0;box-shadow:none;filter:none}
 .skin-head{display:flex;align-items:baseline;gap:14px;margin:clamp(48px,6vw,80px) 0 20px;
   font-size:clamp(17px,1.7vw,22px);letter-spacing:.06em;color:var(--ink)}
 .skin-head span{flex:none;font-size:11px;letter-spacing:.26em;color:var(--gold);
@@ -704,6 +709,14 @@ body{background:var(--paper);color:var(--ink);
     </div>
   </div>
   <div class="scroll-hint">向下滚动<i></i></div>
+</section>
+
+<section class="film-only" id="film">
+  <div class="film-wrap">
+    <video controls playsinline preload="metadata" poster="assets/video/13_product_intro.jpg">
+      <source src="assets/video/13_product_intro.mp4" type="video/mp4">
+    </video>
+  </div>
 </section>
 
 <section class="feature" id="spec">
