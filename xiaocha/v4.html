@@ -491,9 +491,9 @@ body{background:var(--paper);color:var(--ink);
 /* 头图 v4：静态左图右字 + 两栏成组居中（修外部宽屏下各自贴边、中间空一大块）。
    引入 --hp 作为「剩余空间一半」的内边距，图卡与文字块都从它起算，任意宽度都居中。 */
 .hero{
-  --hi:clamp(280px,32vw,500px);
-  --hih:clamp(260px,32vw,360px);
-  --ht:min(48vw,680px);
+  --hi:clamp(280px,38vw,660px);
+  --hih:clamp(260px,38vw,470px);
+  --ht:min(42vw,520px);
   --hg:clamp(32px,4vw,80px);
   --hp:max(clamp(24px,3vw,60px), calc((100vw - var(--hi) - var(--ht) - var(--hg)) / 2));
   background:var(--paper);display:flex;align-items:center;justify-content:flex-start;
@@ -541,7 +541,7 @@ body{background:var(--paper);color:var(--ink);
 
 /* 右侧选购面板 */
 /* 右侧选购面板：模拟商城商品页右侧结构，小铲口径，静态纯 CSS 无脚本 */
-.hero-txt{width:min(46vw,660px)}
+.hero-txt{width:var(--ht)}
 .hero h1{font-size:clamp(52px,6vw,88px);margin-bottom:10px}
 .hero-sub{font-size:clamp(22px,2.4vw,32px);margin-bottom:12px}
 .hero-desc{font-size:15px;line-height:1.7;opacity:.68;margin-bottom:0}
