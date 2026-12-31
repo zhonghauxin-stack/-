@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fffaf7">
+  <meta name="description" content="小铲 Classic，金铲铲之战专属终端概念。旋转查看胖胖龙的肩扛投影款和菠萝腹摄款，体验大屏、立体观战与可拔计算头。">
+  <title>小铲 Classic · 胖胖龙双款体验</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="mark" viewBox="0 0 44 40"><path fill="currentColor" stroke="none" d="M5 15C3 12 1 5 3 2Q10 4 14 10Q22 7 30 10Q35 4 41 2C43 5 41 12 39 15C48 31 34 38 22 38S-4 31 5 15Z"/><path d="M9 23Q13 18 17 22 M27 22Q31 18 35 23 M18 29l4 2 4-2" stroke="white" stroke-width="2.7"/></symbol>
+  <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9.2 5.2v10L12 22l-9.2-4.8v-10zM3 7.3l9 5.1 9-5.1M12 12.4V22M7.6 4.7l9 5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7.2 4.7a1 1 0 0 1 1.5-.8l11.5 7.3a1 1 0 0 1 0 1.7L8.7 20.1a1 1 0 0 1-1.5-.8Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="spark" viewBox="0 0 48 48"><path d="M24 0C27 17 31 21 48 24 31 27 27 31 24 48 21 31 17 27 0 24 17 21 21 17 24 0" stroke="none" fill="currentColor"/></symbol>
+  <symbol id="orbit" viewBox="0 0 24 24"><path d="M8 6C4 7 2 8.6 2 11c0 3 4 5 10 5s10-2 10-5c0-2.4-2-4-6-5M9 12l4 4-4 4"/></symbol>
+</svg>
+<header class="nav">
+  <div class="navIn wrap">
+    <a href="#top" class="logo" aria-label="小铲 首页"><svg><use href="#mark"/></svg>小铲<small>CLASSIC</small></a>
+    <nav id="navigation" aria-label="产品导航">
+      <a href="#top" aria-current="location">概览</a><a href="#models">双款设计</a><a href="#room">大屏场景</a><a href="#stereo">立体体验</a><a href="#carry">随身弈芯</a><a href="#spec">规格</a>
+    </nav>
+    <div class="right"><button class="enter" data-studio="current"><svg><use href="#cube"/></svg>3D 展厅</button><button id="hamburger" aria-label="展开导航" aria-controls="navigation" aria-expanded="false"><i></i><i></i></button></div>
+  </div>
+</header>
+<main>
+  <section id="top" class="hero">
+    <div class="heroIn wrap">
+      <div class="intro">
+        <p class="kicker"><i></i>金铲铲之战　/　专属终端概念</p>
+        <h1>小铲 <em>Classic</em></h1>
+        <h2>抬头看棋盘，<br>手机当手柄。</h2>
+        <p class="lead">把胖胖龙放在桌上，让棋盘铺满一面墙。<br class="desktop">出门时，拔下弈芯，把下一局带在身边。</p>
+        <div class="actions"><a class="primary" href="#models">探索两款形态 <svg><use href="#arrow"/></svg></a><button class="film" data-film="13_product_intro" data-title="小铲 · 产品概念片"><i><svg><use href="#play"/></svg></i>观看概念片</button></div>
+      </div>
+      <div class="portraits">
+        <div class="halo"></div><svg class="glint g1"><use href="#spark"/></svg><svg class="glint g2"><use href="#spark"/></svg><svg class="glint g3"><use href="#spark"/></svg>
+        <button class="figure a" data-studio="classic" aria-label="打开肩扛投影款 3D 展厅"><img src="media/classic_front.webp" fetchpriority="high" alt="右肩托起白色投影机的胖胖龙"><span><b>01</b> 肩扛投影款 <svg><use href="#expand"/></svg></span></button>
+        <button class="figure b" data-studio="pineapple" aria-label="打开菠萝腹摄款 3D 展厅"><img src="media/pineapple.webp" fetchpriority="high" alt="举起小菠萝、腹部嵌着蓝紫镜头的胖胖龙"><span><b>02</b> 菠萝腹摄款 <svg><use href="#expand"/></svg></span></button>
+      </div>
+    </div>
+    <a class="scrollcue" href="#models" aria-label="向下浏览"><svg><path d="m4 7 6 6 6-6"/></svg></a>
+  </section>
+
+  <section class="models section wrap" id="models">
+    <div class="heading"><div><p class="eyebrow">01　/　DESIGN</p><h2>胖胖龙的两种姿态</h2></div>
+      <div class="seg" role="group" aria-label="选择形态"><button data-version="classic" aria-pressed="false">01　肩扛投影</button><button data-version="pineapple" aria-pressed="true">02　菠萝腹摄</button></div>
+    </div>
+    <div class="modelCard" id="modelCard" data-choice="pineapple">
+      <div class="modelPhoto">
+        <button data-studio="current" class="stagePhoto" aria-label="旋转查看所选款式"><img id="productShot" src="media/pineapple_front.webp" alt="菠萝款产品全貌"><span><svg><use href="#orbit"/></svg>轻点进入三维视图</span></button>
+      </div>
+      <div class="modelCopy"><p class="eyebrow" id="number">PRODUCT　02</p><h3 id="modelTitle">菠萝腹摄款</h3><p id="modelText">金黄的小菠萝托在掌心，蓝紫色镜头嵌进圆肚皮。转到背后，还能看见小皮包、金铲和一面蓝旗。</p>
+        <div class="featureLinks" id="featureLinks"></div>
+        <button class="primary" data-studio="current"><svg><use href="#cube"/></svg>进入 3D 展厅</button>
+      </div>
+    </div>
+    <div class="closeups" id="closeups"></div>
+  </section>
+
+  <section class="room dark" id="room">
+    <div class="wrap section">
+      <div class="heading"><div><p class="eyebrow">02　/　BIG SCREEN</p><h2>今晚，在哪里开局？</h2></div>
+        <div class="seg" role="group" aria-label="使用场景"><button data-scene="0" aria-pressed="true">宿舍投墙</button><button data-scene="1" aria-pressed="false">客厅双人</button><button data-scene="2" aria-pressed="false">四点校准</button></div>
+      </div>
+      <div class="cinema">
+        <video id="roomFilm" muted playsinline loop preload="none" poster="media/01_wall_wake.jpg" aria-label="宿舍投墙概念演示"></video>
+        <div class="shade"></div>
+        <div class="cinemaCopy"><span id="sceneId">SCENE　01</span><h3 id="sceneTitle">把一面白墙，<br>变成你的棋盘。</h3><p id="sceneText">熄灯后唤醒肩上的投影机。打开手机上的铲铲 Link，手指留在触控区，抬眼就能看见战局。</p><button id="scenePlay" class="whiteLink">全屏看片 <svg><use href="#expand"/></svg></button></div>
+        <button id="sceneToggle" class="round" aria-label="播放短片"><svg><use href="#play"/></svg></button>
+        <div class="progress"><i></i></div>
+      </div>
+      <div class="afterMovie"><button data-film="02_link_glow" data-title="铲铲 Link · 手机连接"><span><b>手机连接</b><small>看看铲铲 Link 怎么接手操作</small></span><svg><use href="#play"/></svg></button><button data-film="04_absorb" data-title="把存储留给弈芯 · 概念演示"><span><b>弈芯与存储</b><small>把常用资源和个人预设交给弈芯</small></span><svg><use href="#play"/></svg></button><button data-studio="classic" data-focus="night"><span><b>点亮夜景</b><small>转动光机，看看光束的方向</small></span><svg><use href="#cube"/></svg></button></div>
+    </div>
+  </section>
+
+  <section class="stereo dark" id="stereo">
+    <div class="section wrap">
+      <div class="stereoCopy"><p class="eyebrow">03　/　STEREOSCOPIC</p><h2>棋盘留在屏上，<br><em>光效飞到眼前。</em></h2>
+        <p class="lead">戴上立体眼镜，棋子与技能光效向前浮起。站位格、商店和关键数值留在屏幕平面，方便落子时判断位置。</p>
+        <div class="actions"><button class="primary" data-film="10_3d_stereo" data-title="从平面到立体 · 概念短片"><svg><use href="#play"/></svg>立体概念片</button><button class="whiteLink" data-film="12_duo_3d" data-title="两个人的立体棋盘">双人观战 <svg><use href="#expand"/></svg></button></div>
+      </div>
+      <div class="comparison">
+        <div class="compare" id="compare">
+          <img loading="lazy" src="media/depth.webp" alt="戴眼镜后，棋盘的光效浮到屏幕外">
+          <img loading="lazy" class="flat" src="media/flat.webp" alt="普通大屏画面">
+          <b class="flatLabel">平面</b><b class="depthLabel">立体</b>
+          <div class="splitLine"><i><svg viewBox="0 0 28 24"><path d="m9 6-6 6 6 6m10-12 6 6-6 6"/></svg></i></div>
+          <input type="range" id="depthSlide" value="43" min="0" max="100" aria-label="比较普通画面和立体效果">
+        </div>
+        <div class="compareInfo"><span>拖动分隔线，比较两个画面</span><small>立体效果为概念模拟</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="carry wrap section" id="carry">
+    <p class="eyebrow">04　/　ON THE GO</p><h2>出门，带上这颗弈芯。</h2>
+    <div class="carryGrid"><button class="carryPic" data-studio="classic" data-focus="lift" aria-label="查看计算头离座结构"><img loading="lazy" src="media/lift.webp" alt="头部抬起，露出颈座和白色金手指"><span><svg><use href="#cube"/></svg>看离座结构</span></button>
+      <div class="carryRight"><button data-film="07_pull_and_go" data-title="从桌面到随身 · 拔出拿走" class="movieStill"><img loading="lazy" src="media/07_pull_and_go.jpg" alt="拔下头部，拉线连接手机的情景演示"><span class="round"><svg><use href="#play"/></svg></span></button>
+        <div class="carryText"><h3>提起，拉出，接上手机。</h3><p>肩托向外让位，沿着颈座提起整颗计算头。打开侧鳍下方的小盖，拉出约 10 厘米的粉色 USB-C 短线，接到横屏手机上。</p>
+          <button class="textBtn" data-studio="classic" data-focus="link">亲手拉出短线 <svg><use href="#arrow"/></svg></button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="skins" id="skins"><div class="section wrap">
+    <div class="heading"><div><p class="eyebrow">05　/　COLLECTION</p><h2>形象收藏册</h2></div><p>从原版粉色到赛博与藏金，翻看早期的六套造型概念。</p></div>
+    <div class="skinGrid" id="skinGrid"></div>
+  </div></section>
+
+  <section class="spec wrap section" id="spec">
+    <div><p class="eyebrow">06　/　DETAILS</p><h2>设计与规格</h2><p>小铲 Classic · 产品设计提案</p></div>
+    <div class="facts">
+      <details open><summary>两款形态有什么区别？</summary><p>肩扛投影款主打墙面投影，能在展厅里调节角度、拔下计算头和查看剖面。菠萝腹摄款把镜头放在腹部，保留手办的举手姿态，展厅提供整机与四处细节的近看视角。</p></details>
+      <details><summary>桌上需要留出多大空间？</summary><p>按肩扛款的结构模型试排，含底座高约 241 mm，底盘直径约 234 mm，肩部投影舱外廓约 119 × 114 × 74 mm。菠萝款按同一整体高度陈列。尺寸、重量、亮度及散热以实物验证为准。</p></details>
+      <details><summary>弈芯和机身如何分工？</summary><p>肩扛款将计算、内存、存储与无线模组放入头部。颈部触点负责电力和信号，机身承托光机、转接板与散热器，底盘处理水平转向。拉线和接入手机展示的是结构与操作设想。</p></details>
+      <details><summary>手机、电视和立体眼镜怎么配合？</summary><p>在家时，手机通过铲铲 Link 担任触控端；投影或电视承担主画面。立体观战设想使用偏振眼镜及配套显示设备，兼容性、双视图渲染和游戏接口仍需验证。</p></details>
+      <details><summary>铲宝能帮什么忙？</summary><p>设想中的助手负责唤醒设备、提示连接状态、提醒后台更新，以及查询已保存的阵容。语音识别、账户同步和在线对局属于后续产品验证范围。</p></details>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><a class="logo" href="#top"><svg><use href="#mark"/></svg>小铲<small>CLASSIC</small></a><span>概念展示　·　场景短片与交互模型用于设计演示</span><a href="#top" class="backtop">回到顶部 <svg><use href="#arrow"/></svg></a></div></footer>
+
+<dialog id="viewer" class="viewer" aria-label="双款三维展厅">
+  <div class="viewerBar"><button class="closeBtn" data-close aria-label="关闭展厅"><svg><use href="#cross"/></svg><span>返回产品页</span></button>
+    <div class="seg" role="group" aria-label="切换展厅"><button data-switch="classic">01　肩扛投影</button><button data-switch="pineapple">02　菠萝腹摄</button></div>
+    <a id="ownPage" class="openTab" target="_blank" rel="noopener" aria-label="在新页面打开展厅"><span>独立打开</span><svg><use href="#expand"/></svg></a>
+  </div>
+  <div id="viewerBody"><iframe id="studioFrame" title="产品三维互动" allowfullscreen></iframe></div>
+</dialog>
+<dialog id="player" class="player" aria-label="场景短片"><div class="mediaTitle"><strong id="clipName"></strong><button data-close class="closeBtn" aria-label="关闭短片"><svg><use href="#cross"/></svg></button></div><video id="movie" playsinline controls preload="none"></video></dialog>
+<dialog id="lightbox" class="player" aria-label="形象大图"><div class="mediaTitle"><strong id="skinName"></strong><button data-close class="closeBtn" aria-label="关闭图片"><svg><use href="#cross"/></svg></button></div><img id="skinImage" alt=""><div class="galleryNav"><button id="prevSkin">上一张</button><span id="skinCount"></span><button id="nextSkin">下一张</button></div></dialog>
+<script src="site.js"></script>
+</body></html>
