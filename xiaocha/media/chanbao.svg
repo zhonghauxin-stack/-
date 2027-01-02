@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 82">
+  <defs>
+    <linearGradient id="horn" x2="0" y2="1"><stop stop-color="#72dcff"/><stop offset=".64" stop-color="#8997ff"/><stop offset="1" stop-color="#ff9bb9"/></linearGradient>
+    <linearGradient id="pink" x2=".1" y2="1"><stop stop-color="#ffb3c6"/><stop offset="1" stop-color="#ff688c"/></linearGradient>
+  </defs>
+  <g stroke="#292440" stroke-width="3" stroke-linejoin="round">
+    <path fill="url(#horn)" d="M12 35Q-1 23 12 3Q16 17 31 20L65 20Q80 17 84 3Q97 23 84 35Z"/>
+    <path fill="url(#pink)" d="M12 42Q14 13 47 13Q80 13 84 42L93 49L84 54L90 60L75 64Q70 76 48 77Q26 76 21 64L6 60L12 54L3 49Z"/>
+    <path fill="#fffaf3" stroke-width="2.2" d="M15 55Q18 48 26 45L33 49L41 43L48 48L55 43L63 49L70 45Q79 47 81 56Q77 78 48 78Q19 78 15 55Z"/>
+  </g>
+  <path fill="none" stroke="#251e37" stroke-width="5.5" stroke-linecap="round" d="M24 36Q30 29 36 34M60 34Q66 29 72 36"/>
+  <ellipse cx="46" cy="24" rx="7" ry="3" fill="#ffd2e2"/>
+</svg>
